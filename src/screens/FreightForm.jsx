@@ -19,6 +19,11 @@ function FreightField({ label, value, onChange, type = "text", required = false,
 
 export default function FreightForm({ value, setValue, onSubmit, onCancel, saving, employees = [], trucks = [], editing = false }) {
   const patch = (key, next) => setValue((current) => ({ ...current, [key]: next }));
+  const selectDriver = (driverName) => {
+    const employee = employees.find((item) => item.name === driverName && item.role === "Motorista");
+    const linkedTruck = employee ? trucks.find((truck) => truck.driverId === employee.id && truck.active !== false) : null;
+    setValue((current) => ({ ...current, driver: driverName, truck: linkedTruck?.name || "" }));
+  };
   if (value.emptyTrip && value.loadedTrip) return <FreightStagesForm value={value} setValue={setValue} onSubmit={onSubmit} onCancel={onCancel} saving={saving} employees={employees} trucks={trucks} editing={editing} />;
   const estimatedFuel = amount(value.liters) * amount(value.dieselPrice);
   const fuelAverage = amount(value.liters) > 0 && String(value.km ?? "").trim() !== ""
@@ -60,7 +65,7 @@ export default function FreightForm({ value, setValue, onSubmit, onCancel, savin
     <div className="editor-grid freight-fields">{fields.map((field) => field.key === "origin" || field.key === "destination"
       ? <MunicipalityField key={field.key} label={field.label} required={field.required} placeholder={field.placeholder}
           value={value[field.key]} onChange={(next) => patch(field.key, next)} />
-      : <FreightField key={field.key} {...field} value={value[field.key]} onChange={(next) => patch(field.key, next)} />)}</div>
+      : <FreightField key={field.key} {...field} value={value[field.key]} onChange={(next) => field.key === "driver" ? selectDriver(next) : patch(field.key, next)} />)}</div>
     <p className="receipt-sync-note">{editing ? "Recebimentos do cliente são exibidos para consulta e alterados apenas pelo histórico de recebimentos, preservando registros anteriores." : "O valor de adiantamento recebido do cliente na criação será registrado no histórico de recebimentos."}</p>
     <section className="fuel-section" aria-labelledby="fuel-section-title">
       <div className="fuel-section-heading"><h4 id="fuel-section-title">Combustível</h4><p>Estimativa automática a partir dos litros e do preço por litro.</p></div>
