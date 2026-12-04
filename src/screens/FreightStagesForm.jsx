@@ -114,7 +114,7 @@ export default function FreightStagesForm({ value, setValue, onSubmit, onCancel,
   const validStages = stages.every(({ key }) => {
     const s = value[key] || {};
     return ["date", "origin", "destination", "kmStart", "kmEnd", "liters", "fuelTotal", "toll"].every((field) => String(s[field] ?? "").trim() !== "")
-      && n(s.kmEnd) >= n(s.kmStart) && n(s.liters) > 0;
+      && n(s.kmEnd) >= n(s.kmStart);
   });
   const matchingStageKm = String(value.loadedTrip?.kmStart ?? "") === String(value.emptyTrip?.kmEnd ?? "");
   const matchingStageCity = String(value.loadedTrip?.origin ?? "").trim() === String(value.emptyTrip?.destination ?? "").trim();
