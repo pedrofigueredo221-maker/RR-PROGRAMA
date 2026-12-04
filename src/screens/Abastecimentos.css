@@ -306,3 +306,10 @@
   .content-area .rr-fuelings .fueling-page-heading,
   .content-area .rr-fuelings .fueling-filter-panel { padding: 14px; }
 }
+
+
+/* Mantém o título do campo Valor abastecido em uma única linha. */
+.form-dialog-backdrop .fueling-record-editor .fueling-editor-grid .fueling-amount-field > span {
+  white-space: nowrap;
+  font-size: 13px;
+}
