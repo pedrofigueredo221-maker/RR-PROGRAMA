@@ -69,9 +69,11 @@ export default function FreightStagesForm({ value, setValue, onSubmit, onCancel,
   });
   const selectDriver = (driverName) => {
     const employee = employees.find((item) => item.name === driverName && item.role === "Motorista");
+    const linkedTruck = employee ? trucks.find((truck) => truck.driverId === employee.id && truck.active !== false) : null;
     setValue((current) => ({
       ...current,
       driver: driverName,
+      truck: linkedTruck?.name || "",
       commissionType: employee?.commissionType === "percent" || employee?.commissionType === "fixed" ? employee.commissionType : "",
       commission: employee?.commissionValue === "" || employee?.commissionValue == null ? "" : String(employee.commissionValue),
       deductToll: employee?.deductToll === true
