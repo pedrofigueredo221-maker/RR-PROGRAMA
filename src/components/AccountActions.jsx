@@ -12,7 +12,7 @@ export default function AccountActions({
         type="button"
         title="Editar lançamento"
         aria-label="Editar lançamento"
-        disabled={disabled}
+        disabled={disabled || !onEdit}
         onClick={onEdit}
       >
         ✎
@@ -23,6 +23,7 @@ export default function AccountActions({
         title={paymentLabel}
         aria-label={paymentLabel}
         disabled={disabled || !onPayment}
+        onClick={onPayment}
       >
         ＋
       </button>
