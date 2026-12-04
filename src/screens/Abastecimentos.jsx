@@ -96,7 +96,7 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
     <MunicipalityField label="Cidade" value={form.location} onChange={location=>setForm(prev=>({...prev,location}))} placeholder="Cidade - UF" />
     <label className="editor-field">Posto<input value={form.station} onChange={e=>setForm({...form,station:e.target.value})}/></label>
     <label className={`editor-field ${!positive(form.liters) ? "fueling-required-empty" : ""}`}> Litros *<input type="number" min="0.001" step="0.001" required value={form.liters} onChange={e=>setForm({...form,liters:e.target.value})}/></label>
-    <label className={`editor-field ${!positive(form.amount) ? "fueling-required-empty" : ""}`}> Valor abastecido (R$) *<input type="number" min="0.01" step="0.01" required value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/></label>
+    <label className={`editor-field fueling-amount-field ${!positive(form.amount) ? "fueling-required-empty" : ""}`}><span>Valor abastecido (R$) *</span><input type="number" min="0.01" step="0.01" required value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/></label>
     <label className="editor-field">Preço do diesel (R$/L)<input disabled value={positive(form.liters)&&positive(form.amount)?(Number(form.amount)/Number(form.liters)).toFixed(3):""}/></label>
     <label className="editor-field">Média (km/l)<input readOnly value={previewAverage === null ? "" : previewAverage.toFixed(2).replace(".",",")}/></label>
     <label className="editor-field">Quilometragem<input type="number" min="0" step="1" value={form.odometer ?? ""} onChange={e=>setForm({...form,odometer:e.target.value})}/></label>
