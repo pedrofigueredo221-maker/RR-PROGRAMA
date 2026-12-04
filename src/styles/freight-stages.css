@@ -637,3 +637,30 @@
   border-top: none;
   box-shadow: none;
 }
+
+
+/* Alinhamento visual uniforme dos campos das viagens.
+   Reserva a mesma altura para todos os rótulos e alinha os inputs,
+   sem alterar componentes, vínculos, validações ou cálculos. */
+@media (min-width: 1051px) {
+  .freight-stages-editor .freight-stage-grid {
+    align-items: start;
+  }
+  .freight-stages-editor .freight-stage-grid > .editor-field > span {
+    display: flex;
+    align-items: flex-end;
+    height: 2.5em;
+    min-height: 2.5em;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+  .freight-stages-editor .freight-stage-grid > .editor-field:nth-child(8) > span {
+    white-space: nowrap;
+    font-size: 11px;
+    letter-spacing: -0.025em;
+  }
+  .freight-stages-editor .freight-stage-grid > .editor-field :is(input, select) {
+    margin-top: 0;
+  }
+}
