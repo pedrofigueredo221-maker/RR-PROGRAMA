@@ -125,7 +125,7 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     const hasStages = Boolean(form.emptyTrip && form.loadedTrip);
     if (hasStages) {
       const trips = [form.emptyTrip, form.loadedTrip];
-      const invalid = trips.some((s) => !["date", "origin", "destination", "kmStart", "kmEnd", "liters", "fuelTotal", "toll"].every((k) => String(s[k] ?? "").trim() !== "") || number(s.kmEnd) < number(s.kmStart) || number(s.liters) <= 0);
+      const invalid = trips.some((s) => !["date", "origin", "destination", "kmStart", "kmEnd", "liters", "fuelTotal", "toll"].every((k) => String(s[k] ?? "").trim() !== "") || number(s.kmEnd) < number(s.kmStart));
       if (invalid || form.loadedTrip.date < form.emptyTrip.date) { setError("Confira as datas, quilômetros e abastecimentos das duas viagens."); return; }
       if (!form.driver || !form.truck || !form.commissionType || form.commission === "" || form.value === "" || (form.received === "" && form.currentBalance === "")) { setError("Preencha todos os campos financeiros obrigatórios."); return; }
     }
