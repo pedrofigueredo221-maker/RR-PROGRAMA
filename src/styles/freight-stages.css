@@ -637,3 +637,14 @@
   border-top: none;
   box-shadow: none;
 }
+
+
+/* Fretes: mantém "Valor abastecido (R$) *" em uma única linha nas duas etapas. */
+@media (min-width: 1051px) {
+  .freight-stages-editor .freight-stage-grid > .editor-field:nth-child(8) > span {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+}
