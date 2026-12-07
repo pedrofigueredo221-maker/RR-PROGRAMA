@@ -12,34 +12,175 @@ import Despesas from "./screens/Despesas.jsx";
 import ContasAReceber from "./screens/ContasAReceber.jsx";
 import Cadastros from "./screens/Cadastros.jsx";
 
-const uid = () => globalThis.crypto?.randomUUID?.() || `rr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+const uid = () =>
+  globalThis.crypto?.randomUUID?.() || `rr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
 const number = (value) => Math.max(0, Number(value) || 0);
 const money = (value) => formatMoney(number(value));
-const defaultCategories = ["Combustível", "Pedágio", "Óleo e lubrificantes", "Mecânico", "Oficina", "Pneus", "Elétrica", "Peças", "Documentação", "Seguro", "Lavagem", "Manutenção", "Despesas gerais", "Outros"];
-const blankStage = () => ({ date: "", origin: "", destination: "", kmStart: "", kmEnd: "", liters: "", fuelTotal: "", toll: "" });
-const blankFreight = () => ({ emptyTrip: blankStage(), loadedTrip: blankStage(), date: "", customer: "", driver: "", truck: "", origin: "", destination: "", value: "", discount: "", toll: "", deductToll: false, commissionType: "", commission: "", bonus: "", km: "", liters: "", dieselPrice: "", fuelActual: "", otherCosts: "", notes: "", received: "", advance: "", currentBalance: "" });
-const blankExpense = () => ({ created: today(), description: "", category: "Despesas gerais", truck: "", supplier: "", value: "", due: today(), installmentsCount: "1", notes: "" });
-const blankEmployee = () => ({ name: "", role: "Motorista", phone: "", commissionType: "percent", commissionValue: "", deductToll: false, active: true });
+const defaultCategories = [
+  "Combustível",
+  "Pedágio",
+  "Óleo e lubrificantes",
+  "Mecânico",
+  "Oficina",
+  "Pneus",
+  "Elétrica",
+  "Peças",
+  "Documentação",
+  "Seguro",
+  "Lavagem",
+  "Manutenção",
+  "Despesas gerais",
+  "Outros",
+];
+const blankStage = () => ({
+  date: "",
+  origin: "",
+  destination: "",
+  kmStart: "",
+  kmEnd: "",
+  liters: "",
+  fuelTotal: "",
+  toll: "",
+});
+const blankFreight = () => ({
+  emptyTrip: blankStage(),
+  loadedTrip: blankStage(),
+  date: "",
+  customer: "",
+  driver: "",
+  truck: "",
+  origin: "",
+  destination: "",
+  value: "",
+  discount: "",
+  toll: "",
+  deductToll: false,
+  commissionType: "",
+  commission: "",
+  bonus: "",
+  km: "",
+  liters: "",
+  dieselPrice: "",
+  fuelActual: "",
+  otherCosts: "",
+  notes: "",
+  received: "",
+  advance: "",
+  currentBalance: "",
+});
+const blankExpense = () => ({
+  created: today(),
+  description: "",
+  category: "Despesas gerais",
+  truck: "",
+  supplier: "",
+  value: "",
+  due: today(),
+  installmentsCount: "1",
+  notes: "",
+});
+const blankEmployee = () => ({
+  name: "",
+  role: "Motorista",
+  phone: "",
+  commissionType: "percent",
+  commissionValue: "",
+  deductToll: false,
+  active: true,
+});
 const blankTruck = () => ({ name: "", plate: "", driverId: "", active: true });
 
 function Field({ label, value, onChange, type = "text", required = false, min, step, options, placeholder }) {
-  return <label className="editor-field">{label}
-    {options ? <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} required={required}>
-      {options.map((item) => typeof item === "string" ? <option key={item} value={item}>{item}</option> : <option key={item.value} value={item.value}>{item.label}</option>)}
-    </select> : <input type={type} value={type === "checkbox" ? undefined : (value ?? "")} checked={type === "checkbox" ? Boolean(value) : undefined} onChange={(e) => onChange(type === "checkbox" ? e.target.checked : e.target.value)} required={required} min={min} step={step} placeholder={placeholder} />}
-  </label>;
+  return (
+    <label className="editor-field">
+      {label}
+      {options ? (
+        <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} required={required}>
+          {options.map((item) =>
+            typeof item === "string" ? (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ) : (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ),
+          )}
+        </select>
+      ) : (
+        <input
+          type={type}
+          value={type === "checkbox" ? undefined : (value ?? "")}
+          checked={type === "checkbox" ? Boolean(value) : undefined}
+          onChange={(e) => onChange(type === "checkbox" ? e.target.checked : e.target.value)}
+          required={required}
+          min={min}
+          step={step}
+          placeholder={placeholder}
+        />
+      )}
+    </label>
+  );
 }
 
 function RecordForm({ title, fields, value, setValue, onSubmit, onCancel, saving }) {
-  return <form className="record-editor" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-    <div className="editor-heading"><h3>{title}</h3><button className="secondary-button" type="button" onClick={onCancel}>Cancelar</button></div>
-    <div className="editor-grid">{fields.map((field) => <Field key={field.key} {...field} value={value[field.key]} onChange={(next) => setValue((old) => ({ ...old, [field.key]: next }))} />)}</div>
-    <div className="editor-actions"><button className="primary-button" type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button></div>
-  </form>;
+  return (
+    <form
+      className="record-editor"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      <div className="editor-heading">
+        <h3>{title}</h3>
+        <button className="secondary-button" type="button" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+      <div className="editor-grid">
+        {fields.map((field) => (
+          <Field
+            key={field.key}
+            {...field}
+            value={value[field.key]}
+            onChange={(next) => setValue((old) => ({ ...old, [field.key]: next }))}
+          />
+        ))}
+      </div>
+      <div className="editor-actions">
+        <button className="primary-button" type="submit" disabled={saving}>
+          {saving ? "Salvando…" : "Salvar"}
+        </button>
+      </div>
+    </form>
+  );
 }
 
 function Actions({ onEdit, onDelete }) {
-  return <div className="record-actions"><button className="secondary-button" type="button" title="Editar registro" aria-label="Editar registro" onClick={onEdit}>✎</button><button className="danger-button" type="button" title="Excluir registro" aria-label="Excluir registro" onClick={onDelete}>▤</button></div>;
+  return (
+    <div className="record-actions">
+      <button
+        className="secondary-button"
+        type="button"
+        title="Editar registro"
+        aria-label="Editar registro"
+        onClick={onEdit}
+      >
+        ✎
+      </button>
+      <button
+        className="danger-button"
+        type="button"
+        title="Excluir registro"
+        aria-label="Excluir registro"
+        onClick={onDelete}
+      >
+        ▤
+      </button>
+    </div>
+  );
 }
 
 export default function EditablePage({ page, data, onSave, readOnly, loading, version, onRefresh, recordNavigation }) {
@@ -62,15 +203,55 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     setError("");
   }, [page]);
 
-
   const startCreate = (kind) => {
     if (readOnly) return;
-    setError(""); setEditingId(null); setFormVersion(version); setForm(kind === "freight" ? blankFreight() : kind === "expense" ? blankExpense() : kind === "employee" ? blankEmployee() : kind === "truck" ? blankTruck() : { name: "" });
+    setError("");
+    setEditingId(null);
+    setFormVersion(version);
+    setForm(
+      kind === "freight"
+        ? blankFreight()
+        : kind === "expense"
+          ? blankExpense()
+          : kind === "employee"
+            ? blankEmployee()
+            : kind === "truck"
+              ? blankTruck()
+              : { name: "" },
+    );
   };
   const startEdit = (kind, record) => {
     if (readOnly) return;
-    if (kind === "expense" && record.fuelingId) { setError("Despesa gerada por abastecimento. Edite o registro na tela ABASTECIMENTOS."); return; }
-    setError(""); setEditingId(record.id); setFormVersion(version); setForm(kind === "freight" ? { ...blankFreight(), ...record, value: String(record.value ?? ""), discount: String(record.discount ?? 0), toll: String(record.toll ?? 0), bonus: String(record.bonus ?? 0), commission: String(record.commission ?? 13), received: String(record.received ?? 0), advance: String(record.advance ?? ""), currentBalance: String(Math.max(0, number(record.value) - number(record.received))) } : kind === "expense" ? { ...blankExpense(), ...record, value: String(record.value ?? ""), installmentsCount: String((record.installments || []).length || 1) } : { ...record });
+    if (kind === "expense" && record.fuelingId) {
+      setError("Despesa gerada por abastecimento. Edite o registro na tela ABASTECIMENTOS.");
+      return;
+    }
+    setError("");
+    setEditingId(record.id);
+    setFormVersion(version);
+    setForm(
+      kind === "freight"
+        ? {
+            ...blankFreight(),
+            ...record,
+            value: String(record.value ?? ""),
+            discount: String(record.discount ?? 0),
+            toll: String(record.toll ?? 0),
+            bonus: String(record.bonus ?? 0),
+            commission: String(record.commission ?? 13),
+            received: String(record.received ?? 0),
+            advance: String(record.advance ?? ""),
+            currentBalance: String(Math.max(0, number(record.value) - number(record.received))),
+          }
+        : kind === "expense"
+          ? {
+              ...blankExpense(),
+              ...record,
+              value: String(record.value ?? ""),
+              installmentsCount: String((record.installments || []).length || 1),
+            }
+          : { ...record },
+    );
   };
   // Ao chegar por duplo clique em outra tela, localiza o registro original
   // e abre o mesmo formulário de edição já utilizado pela listagem.
@@ -79,30 +260,64 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     const key = page === "freights" ? "freights" : page === "expenses" ? "expenses" : null;
     const kind = page === "freights" ? "freight" : "expense";
     const record = key && (data[key] || []).find((item) => String(item.id) === String(recordNavigation.recordId));
-    if (!record) { setError("Registro não encontrado."); return; }
-    setQuery("");
-    setStartDate(""); setEndDate("");
-    if (!readOnly) startEdit(kind, record);
-  // O requestId muda apenas em uma nova navegação solicitada pelo usuário.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recordNavigation?.requestId, page]);
-
-  const commit = async (next, expectedVersion = (form ? formVersion : version)) => {
-    if (readOnly) { setError("Perfil visitante: alterações não são permitidas."); return; }
-    setSaving(true); setError("");
-    try { await onSave(next, expectedVersion); setForm(null); setEditingId(null); setPayment(null); }
-    catch (e) { const message = e?.message || "Não foi possível salvar. Os dados locais foram preservados."; setError(message); if (message.includes("mudaram") || message.includes("alterou os dados")) { setForm(null); setEditingId(null); setPayment(null); } }
-    finally { setSaving(false); }
-  };
-  const remove = async (key, record) => {
-    if (readOnly) { setError("Perfil visitante: exclusões não são permitidas."); return; }
-    if (key === "freights" && (number(record.received) > 0 || (record.receipts || []).length > 0)) {
-      setError("Este frete já possui recebimentos registrados. Preserve o histórico financeiro; não é possível excluí-lo por esta tela.");
+    if (!record) {
+      setError("Registro não encontrado.");
       return;
     }
-    if (key === "expenses" && record.fuelingId) { setError("Exclua o registro na tela ABASTECIMENTOS para manter o vínculo financeiro."); return; }
-    if (key === "expenses" && (record.installments || []).some((item) => number(item.paid) > 0 || (item.payments || []).length > 0)) {
-      setError("Esta despesa já possui pagamentos registrados. Preserve o histórico financeiro; não é possível excluí-la por esta tela.");
+    setQuery("");
+    setStartDate("");
+    setEndDate("");
+    if (!readOnly) startEdit(kind, record);
+    // O requestId muda apenas em uma nova navegação solicitada pelo usuário.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recordNavigation?.requestId, page]);
+
+  const commit = async (next, expectedVersion = form ? formVersion : version) => {
+    if (readOnly) {
+      setError("Perfil visitante: alterações não são permitidas.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      await onSave(next, expectedVersion);
+      setForm(null);
+      setEditingId(null);
+      setPayment(null);
+    } catch (e) {
+      const message = e?.message || "Não foi possível salvar. Os dados locais foram preservados.";
+      setError(message);
+      if (message.includes("mudaram") || message.includes("alterou os dados")) {
+        setForm(null);
+        setEditingId(null);
+        setPayment(null);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+  const remove = async (key, record) => {
+    if (readOnly) {
+      setError("Perfil visitante: exclusões não são permitidas.");
+      return;
+    }
+    if (key === "freights" && (number(record.received) > 0 || (record.receipts || []).length > 0)) {
+      setError(
+        "Este frete já possui recebimentos registrados. Preserve o histórico financeiro; não é possível excluí-lo por esta tela.",
+      );
+      return;
+    }
+    if (key === "expenses" && record.fuelingId) {
+      setError("Exclua o registro na tela ABASTECIMENTOS para manter o vínculo financeiro.");
+      return;
+    }
+    if (
+      key === "expenses" &&
+      (record.installments || []).some((item) => number(item.paid) > 0 || (item.payments || []).length > 0)
+    ) {
+      setError(
+        "Esta despesa já possui pagamentos registrados. Preserve o histórico financeiro; não é possível excluí-la por esta tela.",
+      );
       return;
     }
     if (!window.confirm("Confirma excluir este registro? Esta ação será salva no banco compartilhado.")) return;
@@ -110,8 +325,25 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   };
   const allFreights = data.freights || [];
   const allExpenses = data.expenses || [];
-  const filteredFreights = allFreights.filter((row) => matchesRecordSearch(row, query, ["customer", "driver", "truck", "origin", "destination", "notes", "id"], [dateLabel(row.date), row.date, money(row.value)]) && inRange(row.date));
-  const filteredExpenses = allExpenses.filter((row) => matchesRecordSearch(row, query, ["title", "description", "category", "truck", "supplier", "notes"], [money(row.value)]) && (inRange(row.created) || (row.installments || []).some((i) => inRange(i.due))));
+  const filteredFreights = allFreights.filter(
+    (row) =>
+      matchesRecordSearch(
+        row,
+        query,
+        ["customer", "driver", "truck", "origin", "destination", "notes", "id"],
+        [dateLabel(row.date), row.date, money(row.value)],
+      ) && inRange(row.date),
+  );
+  const filteredExpenses = allExpenses.filter(
+    (row) =>
+      matchesRecordSearch(
+        row,
+        query,
+        ["title", "description", "category", "truck", "supplier", "notes"],
+        [money(row.value)],
+      ) &&
+      (inRange(row.created) || (row.installments || []).some((i) => inRange(i.due))),
+  );
   const categories = data.categories?.length ? data.categories : defaultCategories;
   const employees = (data.employees || []).filter((row) => matchesRecordSearch(row, query, ["name", "role", "phone"]));
   const trucks = (data.trucks || []).filter((row) => matchesRecordSearch(row, query, ["name", "plate"]));
@@ -120,22 +352,51 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     const original = editingId ? allFreights.find((freight) => freight.id === editingId) : null;
     const hasStages = Boolean(form.emptyTrip && form.loadedTrip);
     const stagesError = freightStagesError(form);
-    if (stagesError) { setError(stagesError); return; }
+    if (stagesError) {
+      setError(stagesError);
+      return;
+    }
     const freightValue = number(form.value);
     const hasReceived = String(form.received ?? "").trim() !== "";
     const hasBalance = String(form.currentBalance ?? "").trim() !== "";
-    const receivedAtTrip = hasReceived ? number(form.received) : hasBalance ? Math.round((freightValue - number(form.currentBalance)) * 100) / 100 : original ? number(original.received) : 0;
+    const receivedAtTrip = hasReceived
+      ? number(form.received)
+      : hasBalance
+        ? Math.round((freightValue - number(form.currentBalance)) * 100) / 100
+        : original
+          ? number(original.received)
+          : 0;
     if (receivedAtTrip < 0 || (hasBalance && number(form.currentBalance) > freightValue + 0.009)) {
-      setError("O saldo restante deve estar entre zero e o valor do frete."); return;
+      setError("O saldo restante deve estar entre zero e o valor do frete.");
+      return;
     }
     if (original && Math.abs(receivedAtTrip - number(original.received)) > 0.009) {
-      setError("Este frete possui histórico de recebimentos. Registre alterações de pagamento em Contas a Receber para preservar os lançamentos."); return;
+      setError(
+        "Este frete possui histórico de recebimentos. Registre alterações de pagamento em Contas a Receber para preservar os lançamentos.",
+      );
+      return;
     }
     if (receivedAtTrip > freightValue + 0.009) {
       setError("O valor do frete não pode ficar abaixo do total já recebido.");
       return;
     }
-    const value = { ...form, id: editingId || uid(), value: freightValue, discount: number(form.discount), toll: number(form.toll), bonus: number(form.bonus), commission: number(form.commission), received: receivedAtTrip, km: number(form.km), liters: number(form.liters), dieselPrice: number(form.dieselPrice), fuelActual: number(form.fuelActual), otherCosts: number(form.otherCosts), advance: form.advance === "" || form.advance == null ? null : number(form.advance), currentBalance: form.currentBalance === "" || form.currentBalance == null ? null : number(form.currentBalance) };
+    const value = {
+      ...form,
+      id: editingId || uid(),
+      value: freightValue,
+      discount: number(form.discount),
+      toll: number(form.toll),
+      bonus: number(form.bonus),
+      commission: number(form.commission),
+      received: receivedAtTrip,
+      km: number(form.km),
+      liters: number(form.liters),
+      dieselPrice: number(form.dieselPrice),
+      fuelActual: number(form.fuelActual),
+      otherCosts: number(form.otherCosts),
+      advance: form.advance === "" || form.advance == null ? null : number(form.advance),
+      currentBalance: form.currentBalance === "" || form.currentBalance == null ? null : number(form.currentBalance),
+    };
     if (hasStages) {
       value.date = form.loadedTrip.date;
       value.origin = form.emptyTrip.origin;
@@ -151,12 +412,21 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     if (original) {
       value.receipts = Array.isArray(original.receipts) ? original.receipts : [];
     } else {
-      value.receipts = receivedAtTrip > 0 ? [{ id: uid(), date: value.date || today(), amount: receivedAtTrip, method: "Lançamento na viagem" }] : [];
+      value.receipts =
+        receivedAtTrip > 0
+          ? [{ id: uid(), date: value.date || today(), amount: receivedAtTrip, method: "Lançamento na viagem" }]
+          : [];
     }
-    return commit({ ...data, freights: editingId ? allFreights.map((f) => f.id === editingId ? value : f) : [value, ...allFreights] });
+    return commit({
+      ...data,
+      freights: editingId ? allFreights.map((f) => (f.id === editingId ? value : f)) : [value, ...allFreights],
+    });
   };
   const saveExpense = () => {
-    if (editingId && allExpenses.find(item => item.id === editingId)?.fuelingId) { setError("Edite esta despesa pela tela ABASTECIMENTOS."); return; }
+    if (editingId && allExpenses.find((item) => item.id === editingId)?.fuelingId) {
+      setError("Edite esta despesa pela tela ABASTECIMENTOS.");
+      return;
+    }
     const value = number(form.value);
     const count = Math.max(1, Math.min(120, Math.floor(number(form.installmentsCount) || 1)));
     const old = allExpenses.find((e) => e.id === editingId);
@@ -165,29 +435,104 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       // Mantém o dia do vencimento: 31/01 → 28/02 → 31/03 (antes ia para 03/03).
       installments = buildExpenseInstallments(value, count, form.due || today());
       if (old?.installments?.some((i) => number(i.paid) > 0)) {
-        setError("Esta despesa já tem pagamentos. Para preservar o histórico, edite a descrição/categoria sem alterar valor ou quantidade de parcelas.");
+        setError(
+          "Esta despesa já tem pagamentos. Para preservar o histórico, edite a descrição/categoria sem alterar valor ou quantidade de parcelas.",
+        );
         return;
       }
     }
     const expense = { ...form, id: editingId || uid(), value, installments, installmentsCount: undefined };
-    delete expense.due; delete expense.installmentsCount;
-    return commit({ ...data, expenses: editingId ? allExpenses.map((e) => e.id === editingId ? expense : e) : [expense, ...allExpenses] });
+    delete expense.due;
+    delete expense.installmentsCount;
+    return commit({
+      ...data,
+      expenses: editingId ? allExpenses.map((e) => (e.id === editingId ? expense : e)) : [expense, ...allExpenses],
+    });
   };
 
-  const toolbar = <div className="page-filters"><input aria-label="Buscar registros" placeholder="Buscar registros" value={query} onChange={(e) => setQuery(e.target.value)} /><PeriodRangeFilter startDate={startDate} endDate={endDate} onStartDateChange={setStartDate} onEndDateChange={setEndDate} /><button className="secondary-button" onClick={() => { setQuery(""); setStartDate(""); setEndDate(""); }} type="button">Limpar filtros</button><RefreshButton onRefresh={onRefresh} loading={loading} /></div>;
-  const showError = error && <div className="error-banner" role="alert">{error}</div>;
+  const toolbar = (
+    <div className="page-filters">
+      <input
+        aria-label="Buscar registros"
+        placeholder="Buscar registros"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <PeriodRangeFilter
+        startDate={startDate}
+        endDate={endDate}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
+      />
+      <button
+        className="secondary-button"
+        onClick={() => {
+          setQuery("");
+          setStartDate("");
+          setEndDate("");
+        }}
+        type="button"
+      >
+        Limpar filtros
+      </button>
+      <RefreshButton onRefresh={onRefresh} loading={loading} />
+    </div>
+  );
+  const showError = error && (
+    <div className="error-banner" role="alert">
+      {error}
+    </div>
+  );
 
   const controller = {
-    page, data, readOnly, loading, saving, form, setForm, editingId, setEditingId,
-    startCreate, startEdit, saveFreight, saveExpense, showError, toolbar,
-    filteredFreights, filteredExpenses, dateLabel, money, Actions, RecordForm, Field,
-    remove, payment, setPayment, allFreights, allExpenses, number, commit, setError,
-    categories, employees, trucks, tab, setTab, query, uid, today
+    page,
+    data,
+    readOnly,
+    loading,
+    saving,
+    form,
+    setForm,
+    editingId,
+    setEditingId,
+    startCreate,
+    startEdit,
+    saveFreight,
+    saveExpense,
+    showError,
+    toolbar,
+    filteredFreights,
+    filteredExpenses,
+    dateLabel,
+    money,
+    Actions,
+    RecordForm,
+    Field,
+    remove,
+    payment,
+    setPayment,
+    allFreights,
+    allExpenses,
+    number,
+    commit,
+    setError,
+    categories,
+    employees,
+    trucks,
+    tab,
+    setTab,
+    query,
+    uid,
+    today,
   };
   if (page === "freights") return <Fretes controller={controller} />;
   if (page === "expenses") return <Despesas controller={controller} />;
   if (page === "payments") return <Despesas controller={controller} />;
   if (page === "receivables") return <ContasAReceber controller={controller} />;
   if (page === "cadastros") return <Cadastros controller={controller} />;
-  return <section className="panel"><h3>Área não editável</h3><p>Esta área é apenas para consulta nesta etapa.</p></section>;
+  return (
+    <section className="panel">
+      <h3>Área não editável</h3>
+      <p>Esta área é apenas para consulta nesta etapa.</p>
+    </section>
+  );
 }
