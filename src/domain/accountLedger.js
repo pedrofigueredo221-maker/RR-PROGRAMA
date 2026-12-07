@@ -1,4 +1,5 @@
 // Regras compartilhadas para baixas financeiras, sem arredondamento em ponto flutuante.
+import { localISODate } from "../lib/dates.js";
 export const PAYMENT_METHODS = ["PIX", "Dinheiro", "TED", "Boleto", "Cartão de crédito", "Débito", "Crédito"];
 export const cents = (value) => Math.round(Number(value) * 100);
 export const amount = (value) => cents(value) / 100;
@@ -52,7 +53,7 @@ export function cardInstallments(total, count, startDate) {
     due.setDate(Math.min(originalDay, lastDay));
 
     return {
-      date: due.toISOString().slice(0, 10),
+      date: localISODate(due),
       amount: (base + (index === count - 1 ? totalCents - base * count : 0)) / 100,
       method: "Crédito",
     };

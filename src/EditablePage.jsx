@@ -4,6 +4,9 @@ import PeriodRangeFilter from "./components/PeriodRangeFilter.jsx";
 import "./styles/corporate-table-headings.css";
 import { useEffect, useState } from "react";
 import { money as formatMoney, dateLabel, todayISO as today } from "./lib/formatters.js";
+import { currentMonthRange, isWithinPeriod } from "./lib/dates.js";
+import { buildExpenseInstallments } from "./domain/expenseAccounts.js";
+import { freightStagesError } from "./domain/freightValidation.js";
 import Fretes from "./screens/Fretes.jsx";
 import Despesas from "./screens/Despesas.jsx";
 import ContasAReceber from "./screens/ContasAReceber.jsx";
@@ -46,14 +49,9 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
-  const [startDate, setStartDate] = useState(() => `${today().slice(0, 7)}-01`);
-  const [endDate, setEndDate] = useState(() => { const d = today(); const [y, m] = d.slice(0, 7).split("-").map(Number); return `${d.slice(0, 7)}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; });
-  const inRange = (date) => {
-    if (!startDate && !endDate) return true;
-    if (startDate && endDate && startDate > endDate) return false;
-    const day = String(date || "").slice(0, 10);
-    return Boolean(day) && (!startDate || day >= startDate) && (!endDate || day <= endDate);
-  };
+  const [startDate, setStartDate] = useState(() => currentMonthRange().start);
+  const [endDate, setEndDate] = useState(() => currentMonthRange().end);
+  const inRange = (date) => isWithinPeriod(date, startDate, endDate);
   const [tab, setTab] = useState("employees");
   const [payment, setPayment] = useState(null);
   // Ao navegar entre telas, retornar sempre à consulta, sem formulário herdado.
@@ -110,25 +108,19 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     if (!window.confirm("Confirma excluir este registro? Esta ação será salva no banco compartilhado.")) return;
     await commit({ ...data, [key]: data[key].filter((item) => item.id !== record.id) });
   };
-  const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
-  const filter = (rows, fields) => rows.filter((row) => (!normalizedQuery || fields.some((key) => String(row[key] ?? "").toLocaleLowerCase("pt-BR").includes(normalizedQuery))) && inRange(row.date));
   const allFreights = data.freights || [];
   const allExpenses = data.expenses || [];
   const filteredFreights = allFreights.filter((row) => matchesRecordSearch(row, query, ["customer", "driver", "truck", "origin", "destination", "notes", "id"], [dateLabel(row.date), row.date, money(row.value)]) && inRange(row.date));
-  const filteredExpenses = allExpenses.filter((row) => (!normalizedQuery || ["description", "category", "truck", "supplier", "notes"].some((key) => String(row[key] || "").toLocaleLowerCase("pt-BR").includes(normalizedQuery))) && (inRange(row.created) || (row.installments || []).some((i) => inRange(i.due))));
+  const filteredExpenses = allExpenses.filter((row) => matchesRecordSearch(row, query, ["title", "description", "category", "truck", "supplier", "notes"], [money(row.value)]) && (inRange(row.created) || (row.installments || []).some((i) => inRange(i.due))));
   const categories = data.categories?.length ? data.categories : defaultCategories;
-  const employees = (data.employees || []).filter((row) => !normalizedQuery || ["name", "role", "phone"].some((key) => String(row[key] || "").toLocaleLowerCase("pt-BR").includes(normalizedQuery)));
-  const trucks = (data.trucks || []).filter((row) => !normalizedQuery || ["name", "plate"].some((key) => String(row[key] || "").toLocaleLowerCase("pt-BR").includes(normalizedQuery)));
+  const employees = (data.employees || []).filter((row) => matchesRecordSearch(row, query, ["name", "role", "phone"]));
+  const trucks = (data.trucks || []).filter((row) => matchesRecordSearch(row, query, ["name", "plate"]));
 
   const saveFreight = () => {
     const original = editingId ? allFreights.find((freight) => freight.id === editingId) : null;
     const hasStages = Boolean(form.emptyTrip && form.loadedTrip);
-    if (hasStages) {
-      const trips = [form.emptyTrip, form.loadedTrip];
-      const invalid = trips.some((s) => !["date", "origin", "destination", "kmStart", "kmEnd", "liters", "fuelTotal", "toll"].every((k) => String(s[k] ?? "").trim() !== "") || number(s.kmEnd) < number(s.kmStart));
-      if (invalid || form.loadedTrip.date < form.emptyTrip.date) { setError("Confira as datas, quilômetros e abastecimentos das duas viagens."); return; }
-      if (!form.driver || !form.truck || !form.commissionType || form.commission === "" || form.value === "" || (form.received === "" && form.currentBalance === "")) { setError("Preencha todos os campos financeiros obrigatórios."); return; }
-    }
+    const stagesError = freightStagesError(form);
+    if (stagesError) { setError(stagesError); return; }
     const freightValue = number(form.value);
     const hasReceived = String(form.received ?? "").trim() !== "";
     const hasBalance = String(form.currentBalance ?? "").trim() !== "";
@@ -170,15 +162,8 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     const old = allExpenses.find((e) => e.id === editingId);
     let installments = old?.installments || [];
     if (!editingId || count !== installments.length || value !== number(old?.value)) {
-      const part = Math.round((value / count) * 100) / 100;
-      let assigned = 0;
-      installments = Array.from({ length: count }, (_, index) => {
-        const due = new Date(`${form.due || today()}T12:00:00`);
-        due.setMonth(due.getMonth() + index);
-        const amount = index === count - 1 ? Math.round((value - assigned) * 100) / 100 : part;
-        assigned += amount;
-        return { due: due.toISOString().slice(0, 10), value: amount, paid: 0, payments: [] };
-      });
+      // Mantém o dia do vencimento: 31/01 → 28/02 → 31/03 (antes ia para 03/03).
+      installments = buildExpenseInstallments(value, count, form.due || today());
       if (old?.installments?.some((i) => number(i.paid) > 0)) {
         setError("Esta despesa já tem pagamentos. Para preservar o histórico, edite a descrição/categoria sem alterar valor ou quantidade de parcelas.");
         return;

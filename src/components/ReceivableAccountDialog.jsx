@@ -4,9 +4,9 @@ import FormDialog from "./FormDialog.jsx";
 import { PAYMENT_METHODS, accountTotals, addMovement, cents } from "../domain/accountLedger.js";
 import { createCreditPlan, creditPlanTotals, validateCreditPlan, installmentPaid, isCredit, withDueCreditReceipts } from "../domain/creditInstallments.js";
 import "../styles/accounts-standard.css";
+import { todayISO as today } from "../lib/formatters.js";
 import "../styles/receivable-dialog.css";
 
-const today = () => new Date().toISOString().slice(0, 10);
 const emptyAccount = () => ({
   title: "",
   description: "",

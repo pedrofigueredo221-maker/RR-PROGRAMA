@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { matchesRecordSearch } from "../lib/recordSearch.js";
 import AddRecordButton from "../components/AddRecordButton.jsx";
 import FormDialog from "../components/FormDialog.jsx";
 import MunicipalityField from "../components/MunicipalityField.jsx";
@@ -40,7 +41,7 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
   const trucks = data.trucks || [];
   const drivers = (data.employees || []).filter(person => /motorista/i.test(String(person.role || person.function || "")));
   const records = data.fuelings || [];
-  const filtered = useMemo(() => sorted(records.filter(item => (!truckFilter || String(item.truckId) === truckFilter) && (!start || item.date >= start) && (!end || item.date <= end) && (!query || [item.location,item.station,item.notes,drivers.find(d => String(d.id) === String(item.driverId))?.name,trucks.find(t => String(t.id) === String(item.truckId))?.name].some(value => String(value || "").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")))))).reverse(),[records,truckFilter,start,end,query,trucks,drivers]);
+  const filtered = useMemo(() => sorted(records.filter(item => (!truckFilter || String(item.truckId) === truckFilter) && (!start || item.date >= start) && (!end || item.date <= end) && matchesRecordSearch(item, query, ["location", "station", "notes"], [drivers.find(d => String(d.id) === String(item.driverId))?.name, trucks.find(t => String(t.id) === String(item.truckId))?.name]))).reverse(),[records,truckFilter,start,end,query,trucks,drivers]);
   const previewAverage = useMemo(() => {
     if (!form || !form.truckId || !form.date || !positive(form.odometer) || !positive(form.liters) || !form.fullTank) return null;
     const candidate = { ...form, id: editing || "__fueling_preview__", liters: Number(form.liters), odometer: Number(form.odometer) };
