@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { money as formatMoney, dateLabel, todayISO as today } from "./lib/formatters.js";
 import { currentMonthRange, isWithinPeriod } from "./lib/dates.js";
 import { buildExpenseInstallments } from "./domain/expenseAccounts.js";
-import { freightStagesError } from "./domain/freightValidation.js";
+import { DRAFT_TOP_FIELDS, freightContradiction, freightMinimumMissing, freightSaveMode } from "./domain/freightValidation.js";
 import Fretes from "./screens/Fretes.jsx";
 import Despesas from "./screens/Despesas.jsx";
 import ContasAReceber from "./screens/ContasAReceber.jsx";
@@ -242,6 +242,8 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
             received: String(record.received ?? 0),
             advance: String(record.advance ?? ""),
             currentBalance: String(Math.max(0, number(record.value) - number(record.received))),
+            // Frete inacabado: campos deixados em branco voltam em branco (e em vermelho).
+            ...Object.fromEntries((record.incomplete ? record.blankFields || [] : []).map((key) => [key, ""])),
           }
         : kind === "expense"
           ? {
@@ -351,11 +353,16 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   const saveFreight = () => {
     const original = editingId ? allFreights.find((freight) => freight.id === editingId) : null;
     const hasStages = Boolean(form.emptyTrip && form.loadedTrip);
-    const stagesError = freightStagesError(form);
-    if (stagesError) {
-      setError(stagesError);
+    // Com o mínimo preenchido o frete pode ser salvo como INACABADO.
+    const mode = hasStages ? freightSaveMode(form) : "complete";
+    if (mode === "blocked") {
+      const missing = freightMinimumMissing(form);
+      setError(freightContradiction(form) || `Para salvar o frete como inacabado, preencha: ${missing.join(", ")}.`);
       return;
     }
+    const incomplete = mode === "incomplete";
+    // Inacabado sem nenhum recebimento ainda pode receber o adiantamento ao ser completado.
+    const draftOriginal = Boolean(original?.incomplete && !(original.receipts || []).length);
     const freightValue = number(form.value);
     const hasReceived = String(form.received ?? "").trim() !== "";
     const hasBalance = String(form.currentBalance ?? "").trim() !== "";
@@ -370,7 +377,7 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       setError("O saldo restante deve estar entre zero e o valor do frete.");
       return;
     }
-    if (original && Math.abs(receivedAtTrip - number(original.received)) > 0.009) {
+    if (original && !draftOriginal && Math.abs(receivedAtTrip - number(original.received)) > 0.009) {
       setError(
         "Este frete possui histórico de recebimentos. Registre alterações de pagamento em Contas a Receber para preservar os lançamentos.",
       );
@@ -398,10 +405,11 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       currentBalance: form.currentBalance === "" || form.currentBalance == null ? null : number(form.currentBalance),
     };
     if (hasStages) {
-      value.date = form.loadedTrip.date;
+      value.date = form.loadedTrip.date || (incomplete ? form.emptyTrip.date : "");
       value.origin = form.emptyTrip.origin;
       value.destination = form.loadedTrip.destination;
-      value.km = [form.emptyTrip, form.loadedTrip].reduce((sum, s) => sum + number(s.kmEnd) - number(s.kmStart), 0);
+      // Etapa sem KM final (frete inacabado) não entra na soma.
+      value.km = [form.emptyTrip, form.loadedTrip].reduce((sum, s) => sum + Math.max(0, number(s.kmEnd) - number(s.kmStart)), 0);
       value.liters = number(form.emptyTrip.liters) + number(form.loadedTrip.liters);
       value.fuelActual = number(form.emptyTrip.fuelTotal) + number(form.loadedTrip.fuelTotal);
       value.toll = number(form.emptyTrip.toll) + number(form.loadedTrip.toll);
@@ -409,7 +417,14 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     }
     if (hasStages) value.currentBalance = Math.max(0, freightValue - receivedAtTrip);
     value.fuelEstimated = number(value.liters) * number(value.dieselPrice);
-    if (original) {
+    if (incomplete) {
+      value.incomplete = true;
+      value.blankFields = DRAFT_TOP_FIELDS.filter((key) => String(form[key] ?? "").trim() === "");
+    } else {
+      delete value.incomplete;
+      delete value.blankFields;
+    }
+    if (original && !draftOriginal) {
       value.receipts = Array.isArray(original.receipts) ? original.receipts : [];
     } else {
       value.receipts =

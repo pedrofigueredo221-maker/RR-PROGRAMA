@@ -44,7 +44,10 @@ export default function ContasAReceber({ controller }) {
       .finally(() => { autoCreditSync.current = false; });
   }, [data, readOnly, saving, commit, number]);
 
-  const freightRows = (originFilter === "Manuais" ? [] : filteredFreights).filter((freight) => matchesStatus(freightFilterStatus(freight, number)));
+  // Frete inacabado ainda sem valor não é conta a receber: aparece quando o valor for informado.
+  const freightRows = (originFilter === "Manuais" ? [] : filteredFreights)
+    .filter((freight) => !(freight.incomplete && (freight.blankFields || []).includes("value")))
+    .filter((freight) => matchesStatus(freightFilterStatus(freight, number)));
   // Observação: o controlador não envia startDate/endDate, então as contas
   // manuais não são filtradas pelo período (comportamento atual preservado).
   const manualRows = (data.receivables || [])

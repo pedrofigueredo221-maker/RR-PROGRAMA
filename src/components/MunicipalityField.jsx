@@ -91,7 +91,10 @@ export default function MunicipalityField({
 
   return (
     <label className={`editor-field ${required && !String(value ?? "").trim() ? "freight-required-empty" : ""}`}>
-      <span>{label}</span>
+      <span>
+        {label}
+        {required ? " *" : ""}
+      </span>
       <input
         type="text"
         value={value ?? ""}

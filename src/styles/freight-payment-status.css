@@ -19,3 +19,8 @@ tbody tr:hover td.freight-payment-cell.is-pending {
   background: #fff0ef;
   color: #963b35;
 }
+td.freight-payment-cell.is-incomplete,
+tbody tr:hover td.freight-payment-cell.is-incomplete {
+  background: #fff6d6;
+  color: #8a6100;
+}
