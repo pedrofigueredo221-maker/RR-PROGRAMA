@@ -69,3 +69,42 @@ function addDays(isoDate, days) {
   const [year, month, day] = isoDate.split("-").map(Number);
   return localISODate(new Date(year, month - 1, day + days, 12));
 }
+
+/* ---------- Parcelas (tela Despesas e manutenção) ---------- */
+
+/** Saldo de uma parcela, nunca negativo. */
+export const installmentOpen = (installment) =>
+  Math.max(0, positive(installment?.value) - positive(installment?.paid));
+
+/** Situação exibida na tabela de parcelas. */
+export const installmentStatus = (installment) =>
+  positive(installment.paid) >= positive(installment.value) ? "Paga" : positive(installment.paid) > 0 ? "Parcial" : "Em aberto";
+
+/** Situação exibida na lista de despesas (Paga / Parcial / Pendente). */
+export const expenseListStatus = (expense) =>
+  expenseOpen(expense) <= 0 ? "Paga" : (expense.installments || []).some((item) => positive(item.paid) > 0) ? "Parcial" : "Pendente";
+
+/** Classe CSS usada pelas três situações acima. */
+export const statusClass = (status) =>
+  ({ Paga: "rr-account-status-paga", Parcial: "rr-account-status-parcial" })[status] || "rr-account-status-pendente";
+
+/** Primeira parcela que ainda tem saldo, ou -1. */
+export const firstOpenInstallmentIndex = (expense) =>
+  (expense.installments || []).findIndex((item) => positive(item.paid) < positive(item.value));
+
+/** A despesa já tem algum pagamento registrado? (bloqueia exclusão) */
+export const hasExpensePayments = (expense) =>
+  (expense.installments || []).some((item) => positive(item.paid) > 0 || (item.payments || []).length > 0);
+
+/**
+ * Registra um pagamento numa parcela e devolve a despesa atualizada.
+ * O total pago é arredondado em centavos para não acumular erro de ponto flutuante.
+ */
+export function registerInstallmentPayment(expense, index, payment) {
+  const installments = (expense.installments || []).map((item, position) => position !== index ? item : {
+    ...item,
+    paid: cents(positive(item.paid) + payment.amount) / 100,
+    payments: [...(item.payments || []), payment],
+  });
+  return { ...expense, installments };
+}
