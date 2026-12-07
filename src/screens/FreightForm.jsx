@@ -28,6 +28,7 @@ function FreightField({
     >
       <span>
         {label}
+        {required ? " *" : ""}
         {optional && <em className="freight-optional-label"> (Opcional)</em>}
       </span>
       {multiline ? (

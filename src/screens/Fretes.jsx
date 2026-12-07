@@ -119,9 +119,15 @@ export default function Fretes({ controller }) {
                   <td className="numeric">{money(freightCost(freight))}</td>
                   <td className="numeric">{money(freightCommission(freight))}</td>
                   <td className="numeric">{money(freightProfit(freight))}</td>
-                  <td className={`freight-payment-cell ${balance <= 0 ? "is-paid" : "is-pending"}`}>
-                    {balance <= 0 ? "Pagamento realizado" : `Saldo restante: ${money(balance)}`}
-                  </td>
+                  {freight.incomplete ? (
+                    <td className="freight-payment-cell is-incomplete" title="Abra o frete para completar os dados que faltam">
+                      Frete inacabado
+                    </td>
+                  ) : (
+                    <td className={`freight-payment-cell ${balance <= 0 ? "is-paid" : "is-pending"}`}>
+                      {balance <= 0 ? "Pagamento realizado" : `Saldo restante: ${money(balance)}`}
+                    </td>
+                  )}
 
                   {!readOnly && (
                     <td className="freight-actions-cell">

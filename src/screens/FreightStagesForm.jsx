@@ -3,7 +3,9 @@ import { useLayoutEffect, useRef } from "react";
 import MunicipalityField from "../components/MunicipalityField.jsx";
 import { freightCommission, freightCost, freightProfit } from "../domain/freightCalculations.js";
 import { money } from "../lib/formatters.js";
+import { freightMinimumMissing, freightSaveMode } from "../domain/freightValidation.js";
 import "../styles/freight-stages.css";
+import "../styles/freight-fit-screen.css";
 
 const n = (v) => Math.max(0, Number(v) || 0);
 const stages = [
@@ -14,13 +16,14 @@ function inputField(
   label,
   value,
   change,
-  { type = "text", required = false, readOnly = false, options, placeholder } = {},
+  { type = "text", required = false, marked = required, readOnly = false, options, placeholder } = {},
 ) {
+  // `required` pinta de vermelho enquanto vazio; `marked` mostra o asterisco no título.
   return (
     <label className={`editor-field ${required && String(value ?? "").trim() === "" ? "freight-required-empty" : ""}`}>
       <span>
         {label}
-        {required ? " *" : ""}
+        {marked ? " *" : ""}
       </span>
       {options ? (
         <select value={value ?? ""} onChange={(e) => change(e.target.value)} required={required}>
@@ -210,22 +213,20 @@ export default function FreightStagesForm({
     ["Custo total da viagem", freightCost(calculation)],
     ["Lucro estimado", freightProfit(calculation)],
   ];
+  // Basta preencher um dos dois: adiantamento recebido ou saldo restante.
+  const needsBalance = String(value.received ?? "").trim() === "" && String(value.currentBalance ?? "").trim() === "";
   const drivers = employees
     .filter((e) => e.role === "Motorista" && e.active !== false)
     .map((e) => ({ value: e.name, label: e.name }));
   const truckOptions = trucks.filter((t) => t.active !== false).map((t) => ({ value: t.name, label: t.name }));
-  const validStages = stages.every(({ key }) => {
-    const s = value[key] || {};
-    return (
-      ["date", "origin", "destination", "kmStart", "kmEnd", "liters", "fuelTotal", "toll"].every(
-        (field) => String(s[field] ?? "").trim() !== "",
-      ) && n(s.kmEnd) >= n(s.kmStart)
-    );
-  });
   const matchingStageKm = String(value.loadedTrip?.kmStart ?? "") === String(value.emptyTrip?.kmEnd ?? "");
   const matchingStageCity =
     String(value.loadedTrip?.origin ?? "").trim() === String(value.emptyTrip?.destination ?? "").trim();
   const validDates = !value.emptyTrip?.date || !value.loadedTrip?.date || value.loadedTrip.date >= value.emptyTrip.date;
+  // complete = salva normal; incomplete = salva como INACABADO (botão amarelo); blocked = não salva.
+  const saveMode = freightSaveMode(value);
+  const canSave = saveMode !== "blocked" && validDates && matchingStageKm && matchingStageCity;
+  const minimumMissing = freightMinimumMissing(value);
   const financialSummary = (className) => (
     <section className={`freight-stage-summary ${className}`}>
       <h4>RESUMO FINANCEIRO</h4>
@@ -262,9 +263,10 @@ export default function FreightStagesForm({
       <form
         ref={formRef}
         className="record-editor freight-editor freight-stages-editor"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (validStages && validDates && matchingStageKm && matchingStageCity) onSubmit();
+          if (canSave) onSubmit();
         }}
       >
         <div className="editor-heading">
@@ -312,8 +314,14 @@ export default function FreightStagesForm({
           </div>
           {inputField("Bônus (R$)", value.bonus, (v) => patch("bonus", v), { type: "number" })}
           {inputField("Outros custos (R$)", value.otherCosts, (v) => patch("otherCosts", v), { type: "number" })}
-          {inputField("Adiantamento do cliente (R$)", value.received, (v) => patch("received", v), { type: "number" })}
+          {inputField("Adiantamento do cliente (R$)", value.received, (v) => patch("received", v), {
+            type: "number",
+            required: needsBalance,
+            marked: true,
+          })}
           {inputField("Saldo restante (R$)", value.currentBalance, (v) => patch("currentBalance", v), {
+            required: needsBalance,
+            marked: true,
             type: "number",
           })}
         </div>
@@ -343,10 +351,19 @@ export default function FreightStagesForm({
         )}
         {financialSummary("freight-stage-summary-inline")}
         <div className="editor-actions">
+          {saveMode === "incomplete" && canSave && (
+            <p className="freight-save-hint freight-save-hint-incomplete">
+              Faltam dados: o frete será salvo como <strong>INACABADO</strong>.
+            </p>
+          )}
+          {minimumMissing.length > 0 && (
+            <p className="freight-save-hint">Para salvar, preencha: {minimumMissing.join(", ")}.</p>
+          )}
           <button
             type="submit"
-            className="primary-button"
-            disabled={saving || !validStages || !validDates || !matchingStageKm || !matchingStageCity}
+            className={`primary-button${saveMode === "incomplete" ? " freight-save-incomplete" : ""}`}
+            disabled={saving || !canSave}
+            title={saveMode === "incomplete" ? "Salvar como inacabado: os campos em vermelho ainda faltam" : undefined}
           >
             {saving ? "Salvando…" : "Salvar frete"}
           </button>
