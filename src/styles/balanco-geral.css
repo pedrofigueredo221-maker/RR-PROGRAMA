@@ -477,3 +477,39 @@
   font-size: 16px;
 }
 @media (max-width: 480px) { .content-area .welcome-panel .balance-range-controls { gap: 4px; } }
+
+/* Vencimentos de despesas no Balanço Geral (parcelas vencidas e próximos 7 dias). */
+.balance-due-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.balance-due-group h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.balance-due-group h4 span { font-weight: 400; color: #5b6573; }
+.balance-due-overdue h4 { color: #a12a2a; }
+.balance-due-upcoming h4 { color: #8a5a00; }
+.balance-due-group ul { list-style: none; margin: 0; padding: 0; }
+.balance-due-group li + li { border-top: 1px solid #e3e6ea; }
+.balance-due-group li button {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.balance-due-group li button:hover { background: #f3f5f7; }
+.balance-due-date { color: #5b6573; }
+.balance-due-name { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .balance-due-groups { grid-template-columns: 1fr; }
+}

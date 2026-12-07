@@ -1,5 +1,6 @@
 import { cents } from "./accountLedger.js";
 import { withDueCreditReceipts } from "./creditInstallments.js";
+import { localISODate } from "../lib/dates.js";
 
 const round = (value) => cents(value) / 100;
 const newId = () => globalThis.crypto?.randomUUID?.() || `pagamento-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -23,8 +24,8 @@ export function payableToAccount(expense) {
     ...expense,
     title: expense.title || expense.description || "",
     description: expense.notes || expense.description || "",
-    created: expense.created || expense.date || new Date().toISOString().slice(0, 10),
-    due: expense.due || installments[0]?.due || expense.created || new Date().toISOString().slice(0, 10),
+    created: expense.created || expense.date || localISODate(),
+    due: expense.due || installments[0]?.due || expense.created || localISODate(),
     paymentMethod: expense.paymentMethod || "PIX",
     creditInstallments: expense.creditInstallments || [],
     installmentPrincipal: expense.installmentPrincipal ?? null,

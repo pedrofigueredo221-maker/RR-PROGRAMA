@@ -3,13 +3,14 @@ import PeriodRangeFilter from "../components/PeriodRangeFilter.jsx";
 import "../styles/corporate-table-headings.css";
 import { useMemo, useState } from "react";
 import { freightCommission, freightProfit } from "../domain/freightCalculations.js";
-import { money, currentMonth, dateLabel } from "../lib/formatters.js";
+import { money, dateLabel } from "../lib/formatters.js";
+import { currentMonthRange } from "../lib/dates.js";
 import { DataTable } from "../components/DataTable.jsx";
 import StatCard from "../components/StatCard.jsx";
 
 export default function Relatorios({ data, onRefresh, loading }) {
-  const [startDate, setStartDate] = useState(() => `${currentMonth()}-01`);
-  const [endDate, setEndDate] = useState(() => { const [year, month] = currentMonth().split("-").map(Number); return `${currentMonth()}-${String(new Date(year, month, 0).getDate()).padStart(2, "0")}`; });
+  const [startDate, setStartDate] = useState(() => currentMonthRange().start);
+  const [endDate, setEndDate] = useState(() => currentMonthRange().end);
   const inRange = (date) => { const day = String(date || "").slice(0, 10); return Boolean(day) && (!startDate || day >= startDate) && (!endDate || day <= endDate) && (!startDate || !endDate || startDate <= endDate); };
   const monthFreights = useMemo(() => (data.freights || []).filter((f) => inRange(f.date)), [data.freights, startDate, endDate]);
   const periodExpenses = (data.expenses || []).filter((expense) => inRange(expense.created));

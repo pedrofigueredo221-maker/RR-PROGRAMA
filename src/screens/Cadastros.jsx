@@ -1,4 +1,5 @@
 import FormularioFuncionario from "./FormularioFuncionario.jsx";
+import { normalizeSearch } from "../lib/recordSearch.js";
 import FormDialog from "../components/FormDialog.jsx";
 import AddRecordButton from "../components/AddRecordButton.jsx";
 
@@ -9,13 +10,13 @@ export default function Cadastros({ controller }) {
     setError, categories, employees, trucks, tab, setTab, query, uid, money
   } = controller;
 
-  const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
+  const searchWords = normalizeSearch(query).split(" ").filter(Boolean);
   const rows = tab === "employees"
     ? employees
     : tab === "trucks"
       ? trucks
       : categories
-        .filter((category) => !normalizedQuery || category.toLocaleLowerCase("pt-BR").includes(normalizedQuery))
+        .filter((category) => searchWords.every((word) => normalizeSearch(category).includes(word)))
         .map((name) => ({ id: name, name }));
   const kind = tab === "employees" ? "employee" : tab === "trucks" ? "truck" : "category";
 
