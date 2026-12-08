@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import App from "../App.jsx";
 import "../styles.css";
 import "../styles/screens.css";
+import "../styles/table-sort.css";
+import { installTableSort } from "../lib/tableSort.js";
 
 /**
  * Bootstrap isolado da aplicação.
@@ -14,6 +16,7 @@ export function mountApplication(element) {
     throw new Error('Elemento raiz do React "#react-root" não encontrado.');
   }
 
+  installTableSort(document);
   createRoot(element).render(
     <StrictMode>
       <App />

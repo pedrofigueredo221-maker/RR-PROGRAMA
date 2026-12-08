@@ -1,0 +1,23 @@
+/* Ordenação por coluna: títulos clicáveis em todas as tabelas. */
+table thead th.rr-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+table thead th.rr-sortable::after {
+  content: attr(data-sort-icon);
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.75em;
+  opacity: 0.35;
+  vertical-align: middle;
+}
+table thead th.rr-sortable:hover::after {
+  opacity: 0.75;
+}
+table thead th.rr-sortable.rr-sorted::after {
+  opacity: 1;
+  color: #f5c518;
+}
+table thead th.rr-sortable:hover {
+  filter: brightness(1.25);
+}
