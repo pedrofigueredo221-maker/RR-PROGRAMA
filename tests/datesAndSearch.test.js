@@ -56,3 +56,33 @@ test("frete em etapas recusa campo vazio, km invertido e datas fora de ordem", (
 test("frete sem etapas não passa pela validação de etapas", () => {
   assert.equal(freightStagesError({ value: "100" }), "");
 });
+
+import { freightContradiction, freightMinimumMissing, freightSaveMode } from "../src/domain/freightValidation.js";
+
+const minimal = () => ({
+  emptyTrip: { date: "2026-12-07", origin: "Gurupi - TO", destination: "", kmStart: "578875", kmEnd: "", liters: "", fuelTotal: "", toll: "" },
+  loadedTrip: { date: "", origin: "", destination: "", kmStart: "", kmEnd: "", liters: "", fuelTotal: "", toll: "" },
+  driver: "Anderson", truck: "EUX - FH Volvo 460", commissionType: "percent", commission: "13", value: "", received: "", currentBalance: "",
+});
+
+test("frete com só motorista, data e origem da viagem vazia, comissão e caminhão salva como inacabado", () => {
+  assert.deepEqual(freightMinimumMissing(minimal()), []);
+  assert.equal(freightSaveMode(minimal()), "incomplete");
+});
+
+test("sem o mínimo, o frete não pode ser salvo e informa o que falta", () => {
+  const form = { ...minimal(), driver: "", emptyTrip: { ...minimal().emptyTrip, origin: "" } };
+  assert.deepEqual(freightMinimumMissing(form), ["Motorista", "Origem da viagem vazia"]);
+  assert.equal(freightSaveMode(form), "blocked");
+});
+
+test("dados contraditórios bloqueiam até o frete inacabado", () => {
+  const form = minimal();
+  form.emptyTrip.kmEnd = "100";
+  assert.match(freightContradiction(form), /KM final/);
+  assert.equal(freightSaveMode(form), "blocked");
+});
+
+test("frete completo continua salvando normalmente", () => {
+  assert.equal(freightSaveMode(freight()), "complete");
+});

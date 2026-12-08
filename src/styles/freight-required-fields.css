@@ -85,3 +85,18 @@
     font-size: 14px;
   }
 }
+
+/* Mínimo para salvar como frete INACABADO: amarelo, a mesma cor do botão
+   "Salvar frete" no modo inacabado. Os demais obrigatórios seguem em vermelho. */
+.freight-editor .freight-minimum-empty > input:not([type="checkbox"]):not([readonly]),
+.freight-editor .freight-minimum-empty > select {
+  /* !important: mesma força da regra vermelha global (Abastecimentos.css). */
+  background: #ffe48a !important;
+  border-color: #d9a900 !important;
+  color: #282828;
+}
+.freight-editor .freight-minimum-empty > input:focus,
+.freight-editor .freight-minimum-empty > select:focus {
+  outline: 2px solid #d9a900;
+  outline-offset: 1px;
+}
