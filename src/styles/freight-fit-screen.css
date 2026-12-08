@@ -187,3 +187,45 @@
     letter-spacing: -0.03em;
   }
 }
+
+/* ---------- 3. Altura ~10% maior (pedido em 08/12) ----------
+   Caixas de 30px -> 33px e espaçamentos um pouco maiores.
+   Continua cabendo numa tela de notebook. */
+@media (min-width: 1051px) and (max-height: 1000px) {
+  .form-dialog-backdrop .form-dialog .freight-stages-editor {
+    padding: 12px 16px 14px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .editor-heading {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .editor-field {
+    gap: 3px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .editor-field :is(input:not([type="checkbox"]), select) {
+    height: 33px;
+    min-height: 33px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage-top {
+    gap: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stages-pair {
+    gap: 10px;
+    row-gap: 10px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage h4 {
+    margin-bottom: 8px;
+    padding: 5px 11px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage-grid {
+    gap: 7px 10px;
+    padding-bottom: 10px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .editor-actions {
+    margin-top: 12px;
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .editor-actions > button:is(.primary-button, .danger-button) {
+    min-height: 38px;
+  }
+}
