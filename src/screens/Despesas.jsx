@@ -3,6 +3,7 @@ import FormDialog from "../components/FormDialog.jsx";
 import AddRecordButton from "../components/AddRecordButton.jsx";
 import AccountActions from "../components/AccountActions.jsx";
 import ContasAPagar from "./ContasAPagar.jsx";
+import ExpenseForm from "../components/ExpenseForm.jsx";
 import {
   expenseListStatus,
   expenseOpen,
@@ -32,7 +33,7 @@ export default function Despesas({ controller }) {
 function DespesasEManutencao({ controller }) {
   const {
     data, readOnly, loading, saving, form, setForm, editingId, startCreate, startEdit, saveExpense,
-    showError, toolbar, filteredExpenses, dateLabel, money, RecordForm, Field, remove, payment, setPayment,
+    showError, toolbar, filteredExpenses, dateLabel, money, Field, remove, payment, setPayment,
     allExpenses, commit, setError, categories, today,
   } = controller;
   const [paymentDraft, setPaymentDraft] = useState({ amount: "", date: "", method: "PIX", notes: "" });
@@ -62,8 +63,9 @@ function DespesasEManutencao({ controller }) {
     {showError}
 
     {!readOnly && form && <FormDialog label={formTitle} onClose={() => setForm(null)}>
-      <RecordForm title={formTitle} value={form} setValue={setForm} saving={saving} onCancel={() => setForm(null)} onSubmit={saveExpense}
-        fields={expenseFields(categories, data.trucks)} />
+      <ExpenseForm value={form} setValue={setForm} saving={saving} onCancel={() => setForm(null)} onSubmit={saveExpense}
+        onDelete={editingExpense ? () => remove("expenses", editingExpense) : undefined}
+        categories={categories} trucks={data.trucks || []} editing={editingExpense} fmt={fmt} />
       {editingExpense && <ExpenseLedger
         expense={editingExpense} fmt={fmt} Field={Field} saving={saving}
         payment={payment} draft={paymentDraft} setDraft={setPaymentDraft}
@@ -149,17 +151,6 @@ function DespesasEManutencao({ controller }) {
     />}
   </section>;
 }
-
-const expenseFields = (categories, trucks = []) => [
-  { key: "created", label: "Data do lançamento", type: "date", required: true },
-  { key: "description", label: "Descrição", required: true },
-  { key: "category", label: "Categoria", options: categories },
-  { key: "truck", label: "Caminhão", options: [{ value: "", label: "Não vinculado" }, ...trucks.map((truck) => ({ value: truck.name, label: truck.name }))] },
-  { key: "value", label: "Valor total (R$)", type: "number", min: "0.01", step: "0.01", required: true },
-  { key: "due", label: "Vencimento da primeira parcela", type: "date", required: true },
-  { key: "installmentsCount", label: "Quantidade de parcelas", type: "number", min: "1", step: "1", required: true },
-  { key: "notes", label: "Observações" },
-];
 
 /** Movimentações da despesa aberta no formulário, com baixa rápida. */
 function ExpenseLedger({ expense, fmt, Field, saving, payment, draft, setDraft, onStartPayment, onSave }) {

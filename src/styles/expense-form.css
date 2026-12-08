@@ -1,0 +1,361 @@
+/* ==========================================================================
+   ADICIONAR / EDITAR DESPESA
+   Mesmo padrão visual do formulário de Fretes: blocos com faixa escura,
+   obrigatórios em vermelho e resumo em cartão escuro. Escopo: .expense-editor.
+   ========================================================================== */
+
+.form-dialog:has(> .expense-editor) {
+  width: min(1100px, 100%);
+}
+.expense-editor .editor-heading h3 {
+  text-transform: uppercase;
+}
+
+.expense-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+.expense-main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Blocos com a mesma faixa escura das etapas do frete. */
+.expense-block {
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #fff;
+}
+.expense-block > h4 {
+  margin: 0;
+  padding: 8px 14px;
+  background: #303336;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.expense-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+}
+.expense-grid-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.expense-span-2 {
+  grid-column: span 2;
+}
+.expense-editor .expense-field > span {
+  color: #262626;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.expense-editor .expense-field :is(input, select) {
+  min-height: 40px;
+}
+.expense-editor .expense-field textarea {
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 11px;
+  border: 1px solid #cfd9d6;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 400;
+  color: #172033;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.expense-editor .expense-field input[readonly],
+.expense-editor .expense-field select:disabled {
+  background: #f0f1f3;
+  color: #444;
+}
+.expense-field-hint {
+  color: #6b7280;
+  font-weight: 400;
+}
+
+/* Parcelamento rápido. */
+.expense-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+.expense-quick > span {
+  margin-right: 4px;
+  color: #59616b;
+  font-size: 12px;
+  font-weight: 700;
+}
+.expense-chip {
+  min-height: 32px;
+  padding: 5px 14px;
+  border: 1px solid #cdd3d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #262626;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.expense-chip:hover {
+  border-color: #262626;
+}
+.expense-chip.is-active {
+  border-color: #262626;
+  background: #262626;
+  color: #fff;
+}
+.expense-locked-note {
+  margin: 0 14px 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fff6d6;
+  color: #8a6100;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Prévia das parcelas. */
+.expense-preview {
+  margin: 0 14px 14px;
+  border: 1px solid #e3e6e9;
+  border-radius: 8px;
+  background: #f7f8f9;
+}
+.expense-preview-heading {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e3e6e9;
+  color: #262626;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.expense-preview-heading span {
+  color: #6b7280;
+  font-weight: 600;
+}
+.expense-preview ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0 18px;
+  max-height: 150px;
+  margin: 0;
+  padding: 4px 12px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+.expense-preview li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px dashed #dde1e5;
+  font-size: 13px;
+  color: #374151;
+}
+.expense-preview-number {
+  color: #6b7280;
+  font-weight: 700;
+}
+.expense-preview li strong {
+  color: #171717;
+}
+
+/* Resumo em cartão escuro, como o resumo financeiro do frete. */
+.expense-summary {
+  position: sticky;
+  top: 0;
+  padding: 16px;
+  border-radius: 9px;
+  background: #262626;
+  color: #fff;
+}
+.expense-summary h4 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+}
+.expense-summary dl {
+  margin: 0;
+}
+.expense-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #555;
+}
+.expense-summary dt {
+  color: #ccc;
+  font-size: 12px;
+}
+.expense-summary dd {
+  margin: 0;
+  max-width: 60%;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+}
+.expense-summary .expense-summary-total dd {
+  color: #ff6464;
+  font-size: 18px;
+}
+.expense-summary .expense-summary-paid dd {
+  color: #4ade80;
+}
+.expense-summary .expense-summary-open dd {
+  color: #f5c518;
+}
+
+/* Rodapé: dica, Excluir e Salvar (mesmo estilo do frete). */
+.expense-editor .expense-actions {
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+.expense-save-hint {
+  margin: 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+.expense-editor .expense-actions > button {
+  min-height: 40px;
+  border-radius: 7px;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.expense-editor .expense-actions > .expense-save-button {
+  padding: 8px 18px;
+  background: #262626;
+  border: 1px solid #262626;
+  color: #fff;
+}
+.expense-editor .expense-actions > .expense-save-button:not(:disabled):hover {
+  background: #383838;
+}
+.expense-editor .expense-actions > button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .expense-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .expense-summary {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .expense-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .expense-span-2 {
+    grid-column: auto;
+  }
+}
+
+/* Situação de cada parcela quando a despesa já tem pagamentos. */
+.expense-preview.has-status li {
+  grid-template-columns: 44px 1fr auto auto;
+}
+.expense-preview.has-status ol {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+.expense-preview-status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff0ef;
+  color: #963b35;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+.expense-preview-status.is-partial {
+  background: #fff6d6;
+  color: #8a6100;
+}
+.expense-preview-status.is-paid {
+  background: #e8f5ec;
+  color: #24653c;
+}
+
+/* Movimentações da despesa (abaixo do formulário, ao editar). */
+.form-dialog:has(> .expense-editor) > .rr-account-ledger {
+  margin: 0 20px 20px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #fff;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger > h4 {
+  margin: 0;
+  padding: 8px 14px;
+  background: #303336;
+  color: #fff;
+  font-size: 15px;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger .rr-account-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 14px 4px;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger .rr-account-summary > span {
+  padding: 5px 12px;
+  border: 1px solid #e3e6e9;
+  border-radius: 999px;
+  background: #f7f8f9;
+  color: #262626;
+  font-size: 13px;
+  font-weight: 700;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger > p {
+  margin: 0 14px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #dde1e5;
+  color: #374151;
+  font-size: 13px;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger > .editor-actions {
+  margin: 0;
+  padding: 12px 14px;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger .rr-account-ledger {
+  margin: 0 14px 14px;
+  padding: 12px;
+  border: 1px solid #e3e6e9;
+  border-radius: 8px;
+  background: #f7f8f9;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger .rr-account-ledger h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger .rr-account-ledger .primary-button {
+  margin-top: 12px;
+}
+.form-dialog:has(> .expense-editor) > .rr-account-ledger .rr-account-ledger .primary-button {
+  min-height: 38px;
+  padding: 8px 18px;
+  border: 1px solid #262626;
+  border-radius: 7px;
+  background: #262626;
+  color: #fff;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+}
