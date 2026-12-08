@@ -686,3 +686,11 @@
   opacity: .55;
   cursor: not-allowed;
 }
+
+/* Com 5 colunas, a caixa "Descontar pedágio" ocupa só o necessário,
+   deixando espaço para o rótulo "Comissão *" aparecer inteiro. */
+@media (min-width: 1051px) {
+  .freight-stages-editor .freight-stage-top .freight-stage-commission-toll {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

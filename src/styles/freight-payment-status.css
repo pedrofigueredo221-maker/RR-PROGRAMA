@@ -19,3 +19,27 @@ tbody tr:hover td.freight-payment-cell.is-pending {
   background: #fff0ef;
   color: #963b35;
 }
+td.freight-payment-cell.is-incomplete,
+tbody tr:hover td.freight-payment-cell.is-incomplete {
+  background: #fff6d6;
+  color: #8a6100;
+}
+
+/* Frete inacabado na tabela VIAGENS (sem a coluna Pagamento). */
+.content-area .rr-freight-table tr.freight-row-incomplete td,
+.content-area .rr-freight-table tr.freight-row-incomplete:hover td {
+  background: #fff9e6;
+}
+.freight-incomplete-badge {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff0b8;
+  color: #8a6100;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}

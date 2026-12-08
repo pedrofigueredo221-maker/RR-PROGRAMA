@@ -51,6 +51,7 @@ export default function MunicipalityField({
   value,
   onChange,
   required = false,
+  minimum = false,
   placeholder,
 }) {
   const [cities, setCities] = useState(cityCache ?? []);
@@ -90,8 +91,13 @@ export default function MunicipalityField({
   }, [cities, value]);
 
   return (
-    <label className={`editor-field ${required && !String(value ?? "").trim() ? "freight-required-empty" : ""}`}>
-      <span>{label}</span>
+    <label
+      className={`editor-field ${!String(value ?? "").trim() ? (minimum ? "freight-minimum-empty" : required ? "freight-required-empty" : "") : ""}`}
+    >
+      <span>
+        {label}
+        {required ? " *" : ""}
+      </span>
       <input
         type="text"
         value={value ?? ""}
