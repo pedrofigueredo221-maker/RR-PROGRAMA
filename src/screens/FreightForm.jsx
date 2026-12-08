@@ -17,14 +17,14 @@ function FreightField({ label, value, onChange, type = "text", required = false,
   </label>;
 }
 
-export default function FreightForm({ value, setValue, onSubmit, onCancel, saving, employees = [], trucks = [], editing = false }) {
+export default function FreightForm({ value, setValue, onSubmit, onCancel, onDelete, saving, employees = [], trucks = [], editing = false }) {
   const patch = (key, next) => setValue((current) => ({ ...current, [key]: next }));
   const selectDriver = (driverName) => {
     const employee = employees.find((item) => item.name === driverName && item.role === "Motorista");
     const linkedTruck = employee ? trucks.find((truck) => truck.driverId === employee.id && truck.active !== false) : null;
     setValue((current) => ({ ...current, driver: driverName, truck: linkedTruck?.name || "" }));
   };
-  if (value.emptyTrip && value.loadedTrip) return <FreightStagesForm value={value} setValue={setValue} onSubmit={onSubmit} onCancel={onCancel} saving={saving} employees={employees} trucks={trucks} editing={editing} />;
+  if (value.emptyTrip && value.loadedTrip) return <FreightStagesForm value={value} setValue={setValue} onSubmit={onSubmit} onCancel={onCancel} onDelete={onDelete} saving={saving} employees={employees} trucks={trucks} editing={editing} />;
   const estimatedFuel = amount(value.liters) * amount(value.dieselPrice);
   const fuelAverage = amount(value.liters) > 0 && String(value.km ?? "").trim() !== ""
     ? `${(amount(value.km) / amount(value.liters)).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km/L`
@@ -34,11 +34,7 @@ export default function FreightForm({ value, setValue, onSubmit, onCancel, savin
     [FREIGHT_LABELS.value, money(value.value)],
     ["Base da comissão", money(freightBase(calculationInput))],
     [FREIGHT_LABELS.commission, money(freightCommission(calculationInput))],
-    ["Saldo pendente", money(Math.max(0, amount(value.value) - amount(value.received)))],
     ["Custo do combustível", money(amount(value.fuelActual))],
-    ["Saldo atual do frete", money(value.currentBalance === "" || value.currentBalance == null
-      ? Math.max(0, amount(value.value) - amount(value.advance) - amount(value.discount))
-      : amount(value.currentBalance))],
     [FREIGHT_LABELS.totalCost, money(freightCost(calculationInput))],
     [FREIGHT_LABELS.profit, money(freightProfit(calculationInput))]
   ];
@@ -56,8 +52,6 @@ export default function FreightForm({ value, setValue, onSubmit, onCancel, savin
     { key: "commission", label: `${FREIGHT_LABELS.commission} (% ou R$)`, type: "number", min: "0", step: "0.01", required: true },
     { key: "bonus", label: "Bônus (R$)", type: "number", min: "0", step: "0.01", optional: true },
     { key: "otherCosts", label: "Outros custos (R$)", type: "number", min: "0", step: "0.01", optional: true },
-    { key: "currentBalance", label: "Saldo atual (R$)", type: "number", min: "0", step: "0.01" },
-    { key: "received", label: "Valor de adiantamento (R$)", type: "number", min: "0", step: "0.01", readOnly: editing, required: true },
     { key: "notes", label: "Observações", placeholder: "Informações adicionais", optional: true, multiline: true, className: "freight-notes-full" }
   ];
   return <form className="record-editor freight-editor" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
@@ -66,7 +60,6 @@ export default function FreightForm({ value, setValue, onSubmit, onCancel, savin
       ? <MunicipalityField key={field.key} label={field.label} required={field.required} placeholder={field.placeholder}
           value={value[field.key]} onChange={(next) => patch(field.key, next)} />
       : <FreightField key={field.key} {...field} value={value[field.key]} onChange={(next) => field.key === "driver" ? selectDriver(next) : patch(field.key, next)} />)}</div>
-    <p className="receipt-sync-note">{editing ? "Recebimentos do cliente são exibidos para consulta e alterados apenas pelo histórico de recebimentos, preservando registros anteriores." : "O valor de adiantamento recebido do cliente na criação será registrado no histórico de recebimentos."}</p>
     <section className="fuel-section" aria-labelledby="fuel-section-title">
       <div className="fuel-section-heading"><h4 id="fuel-section-title">Combustível</h4><p>Estimativa automática a partir dos litros e do preço por litro.</p></div>
       <div className="fuel-grid">
@@ -87,6 +80,6 @@ export default function FreightForm({ value, setValue, onSubmit, onCancel, savin
       <div className="freight-summary-grid">{summary.map(([label, total]) => <div className={`freight-summary-item ${label === FREIGHT_LABELS.totalCost ? "freight-summary-cost" : label === FREIGHT_LABELS.profit ? "freight-summary-profit" : ""}`} key={label}><span>{label}</span><strong>{total}</strong></div>)}</div>
     </section>
     <p className="receipt-sync-note">Os custos informados neste frete já entram no lucro estimado. Não lance o mesmo gasto novamente em Despesas para evitar contá-lo duas vezes.</p>
-    <div className="editor-actions"><button className="primary-button" type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar frete"}</button></div>
+    <div className="editor-actions">{editing && onDelete && <button type="button" className="danger-button freight-delete-button" disabled={saving} onClick={onDelete}>Excluir frete</button>}<button className="primary-button" type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar frete"}</button></div>
   </form>;
 }

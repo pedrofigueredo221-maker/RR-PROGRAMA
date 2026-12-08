@@ -664,3 +664,25 @@
     margin-top: 0;
   }
 }
+
+/* Fretes sem Adiantamento/Saldo restante: 10 campos em 2 linhas de 5. */
+@media (min-width: 1051px) {
+  .freight-stages-editor .freight-stage-top {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* Botão Excluir frete ao lado do Salvar, no rodapé do formulário. */
+.freight-editor .editor-actions {
+  gap: 10px;
+  align-items: center;
+}
+.freight-editor .editor-actions > .freight-delete-button {
+  text-transform: uppercase;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  border-radius: 7px;
+}
+.freight-editor .editor-actions > .freight-delete-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}

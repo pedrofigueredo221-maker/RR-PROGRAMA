@@ -59,3 +59,8 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+/* Data da viagem sempre em uma linha (igual a ÚLTIMAS VIAGENS). */
+.content-area .rr-freight-table td.freight-date-cell {
+  white-space: nowrap;
+}
