@@ -245,6 +245,8 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
               ...record,
               value: String(record.value ?? ""),
               installmentsCount: String((record.installments || []).length || 1),
+              // Mantém o vencimento real da 1ª parcela (antes voltava para hoje ao editar).
+              due: record.installments?.[0]?.due || today(),
             }
           : { ...record },
     );
