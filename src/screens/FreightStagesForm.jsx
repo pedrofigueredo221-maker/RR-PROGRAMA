@@ -42,7 +42,7 @@ function validCostInputs(value) {
   return ["emptyTrip", "loadedTrip"].every((key) => value[key] && value[key].fuelTotal !== "" && value[key].toll !== "")
     && value.value !== "" && value.commissionType !== "" && value.commission !== "";
 }
-export default function FreightStagesForm({ value, setValue, onSubmit, onCancel, saving, employees = [], trucks = [], editing = false }) {
+export default function FreightStagesForm({ value, setValue, onSubmit, onCancel, onDelete, saving, employees = [], trucks = [], editing = false }) {
   const formRef = useRef(null);
   const summaryRef = useRef(null);
   useLayoutEffect(() => {
@@ -61,12 +61,7 @@ export default function FreightStagesForm({ value, setValue, onSubmit, onCancel,
       window.removeEventListener("resize", alignSummary);
     };
   }, []);
-  const patch = (key, next) => setValue((current) => {
-    if (key === "received") return { ...current, received: next, currentBalance: next === "" || current.value === "" ? "" : Math.max(0, n(current.value) - n(next)).toFixed(2) };
-    if (key === "currentBalance") return { ...current, currentBalance: next, received: next === "" || current.value === "" ? "" : Math.max(0, n(current.value) - n(next)).toFixed(2) };
-    if (key === "value") return { ...current, value: next, currentBalance: next === "" || current.received === "" ? "" : Math.max(0, n(next) - n(current.received)).toFixed(2) };
-    return { ...current, [key]: next };
-  });
+  const patch = (key, next) => setValue((current) => ({ ...current, [key]: next }));
   const selectDriver = (driverName) => {
     const employee = employees.find((item) => item.name === driverName && item.role === "Motorista");
     const linkedTruck = employee ? trucks.find((truck) => truck.driverId === employee.id && truck.active !== false) : null;
@@ -105,7 +100,6 @@ export default function FreightStagesForm({ value, setValue, onSubmit, onCancel,
     ["Comissão estimada", freightCommission(calculation)],
     ["Bônus", n(value.bonus)],
     ["Total motorista", freightCommission(calculation) + n(value.bonus)],
-    ["Saldo a receber", Math.max(0, n(value.value) - n(value.received))],
     ["Custo total da viagem", freightCost(calculation)],
     ["Lucro estimado", freightProfit(calculation)]
   ];
@@ -119,7 +113,7 @@ export default function FreightStagesForm({ value, setValue, onSubmit, onCancel,
   const matchingStageKm = String(value.loadedTrip?.kmStart ?? "") === String(value.emptyTrip?.kmEnd ?? "");
   const matchingStageCity = String(value.loadedTrip?.origin ?? "").trim() === String(value.emptyTrip?.destination ?? "").trim();
   const validDates = !value.emptyTrip?.date || !value.loadedTrip?.date || value.loadedTrip.date >= value.emptyTrip.date;
-  const financialSummary = (className) => <section className={`freight-stage-summary ${className}`}><h4>RESUMO FINANCEIRO</h4><div className="freight-stage-summary-grid"><div><span>Valor do frete</span><strong>{money(n(value.value))}</strong></div><div><span>Adiantamento do cliente</span><strong>{money(n(value.received))}</strong></div>{summary.map(([label, amount]) => <div key={label}><span>{label}</span><strong className={label === "Custo total da viagem" ? "freight-stage-cost" : label === "Lucro estimado" ? "freight-stage-profit" : ""}>{amount === null ? "—" : money(amount)}</strong></div>)}</div></section>;
+  const financialSummary = (className) => <section className={`freight-stage-summary ${className}`}><h4>RESUMO FINANCEIRO</h4><div className="freight-stage-summary-grid"><div><span>Valor do frete</span><strong>{money(n(value.value))}</strong></div>{summary.map(([label, amount]) => <div key={label}><span>{label}</span><strong className={label === "Custo total da viagem" ? "freight-stage-cost" : label === "Lucro estimado" ? "freight-stage-profit" : ""}>{amount === null ? "—" : money(amount)}</strong></div>)}</div></section>;
   return <><form ref={formRef} className="record-editor freight-editor freight-stages-editor" onSubmit={(e) => { e.preventDefault(); if (validStages && validDates && matchingStageKm && matchingStageCity) onSubmit(); }}>
     <div className="editor-heading"><h3>{editing ? "EDITAR FRETE" : "ADICIONAR FRETE"}</h3><button type="button" className="secondary-button" onClick={onCancel}>Cancelar</button></div>
     <div className="freight-stage-top">
@@ -136,16 +130,12 @@ export default function FreightStagesForm({ value, setValue, onSubmit, onCancel,
       </div>
       {inputField("Bônus (R$)", value.bonus, (v) => patch("bonus", v), { type: "number" })}
       {inputField("Outros custos (R$)", value.otherCosts, (v) => patch("otherCosts", v), { type: "number" })}
-      {inputField("Adiantamento do cliente (R$)", value.received, (v) => patch("received", v), { type: "number" })}
-      {inputField("Saldo restante (R$)", value.currentBalance, (v) => patch("currentBalance", v), { type: "number" })}
-      
-
     </div>
     <div className="freight-stages-pair">{stages.map(({ key, title }) => <Stage key={key} title={title} stage={value[key] || {}} update={updateStage(key)} loaded={key === "loadedTrip"} />)}</div>
     {!matchingStageCity && <p className="freight-stage-error">A origem da viagem carregada deve ser igual ao destino da viagem vazia.</p>}
     {!matchingStageKm && <p className="freight-stage-error">O KM inicial da viagem carregada deve ser igual ao KM final da viagem vazia.</p>}
     {!validDates && <p className="freight-stage-error">A data da viagem carregada não pode ser anterior à data da viagem vazia.</p>}
     {financialSummary("freight-stage-summary-inline")}
-    <div className="editor-actions"><button type="submit" className="primary-button" disabled={saving || !validStages || !validDates || !matchingStageKm || !matchingStageCity}>{saving ? "Salvando…" : "Salvar frete"}</button></div>
+    <div className="editor-actions">{editing && onDelete && <button type="button" className="danger-button freight-delete-button" disabled={saving} onClick={onDelete}>Excluir frete</button>}<button type="submit" className="primary-button" disabled={saving || !validStages || !validDates || !matchingStageKm || !matchingStageCity}>{saving ? "Salvando…" : "Salvar frete"}</button></div>
   </form>{createPortal(<aside ref={summaryRef} className="freight-detached-summary freight-stages-editor" aria-label="Resumo financeiro do frete">{financialSummary("freight-stage-summary-detached")}</aside>, document.body)}</>;
 }

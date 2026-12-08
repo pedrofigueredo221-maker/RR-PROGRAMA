@@ -17,7 +17,7 @@ const number = (value) => Math.max(0, Number(value) || 0);
 const money = (value) => formatMoney(number(value));
 const defaultCategories = ["Combustível", "Pedágio", "Óleo e lubrificantes", "Mecânico", "Oficina", "Pneus", "Elétrica", "Peças", "Documentação", "Seguro", "Lavagem", "Manutenção", "Despesas gerais", "Outros"];
 const blankStage = () => ({ date: "", origin: "", destination: "", kmStart: "", kmEnd: "", liters: "", fuelTotal: "", toll: "" });
-const blankFreight = () => ({ emptyTrip: blankStage(), loadedTrip: blankStage(), date: "", customer: "", driver: "", truck: "", origin: "", destination: "", value: "", discount: "", toll: "", deductToll: false, commissionType: "", commission: "", bonus: "", km: "", liters: "", dieselPrice: "", fuelActual: "", otherCosts: "", notes: "", received: "", advance: "", currentBalance: "" });
+const blankFreight = () => ({ emptyTrip: blankStage(), loadedTrip: blankStage(), date: "", customer: "", driver: "", truck: "", origin: "", destination: "", value: "", discount: "", toll: "", deductToll: false, commissionType: "", commission: "", bonus: "", km: "", liters: "", dieselPrice: "", fuelActual: "", otherCosts: "", notes: "" });
 const blankExpense = () => ({ created: today(), description: "", category: "Despesas gerais", truck: "", supplier: "", value: "", due: today(), installmentsCount: "1", notes: "" });
 const blankEmployee = () => ({ name: "", role: "Motorista", phone: "", commissionType: "percent", commissionValue: "", deductToll: false, active: true });
 const blankTruck = () => ({ name: "", plate: "", driverId: "", active: true });
@@ -70,7 +70,7 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   const startEdit = (kind, record) => {
     if (readOnly) return;
     if (kind === "expense" && record.fuelingId) { setError("Despesa gerada por abastecimento. Edite o registro na tela ABASTECIMENTOS."); return; }
-    setError(""); setEditingId(record.id); setFormVersion(version); setForm(kind === "freight" ? { ...blankFreight(), ...record, value: String(record.value ?? ""), discount: String(record.discount ?? 0), toll: String(record.toll ?? 0), bonus: String(record.bonus ?? 0), commission: String(record.commission ?? 13), received: String(record.received ?? 0), advance: String(record.advance ?? ""), currentBalance: String(Math.max(0, number(record.value) - number(record.received))) } : kind === "expense" ? { ...blankExpense(), ...record, value: String(record.value ?? ""), installmentsCount: String((record.installments || []).length || 1) } : { ...record });
+    setError(""); setEditingId(record.id); setFormVersion(version); setForm(kind === "freight" ? { ...blankFreight(), ...record, value: String(record.value ?? ""), discount: String(record.discount ?? 0), toll: String(record.toll ?? 0), bonus: String(record.bonus ?? 0), commission: String(record.commission ?? 13) } : kind === "expense" ? { ...blankExpense(), ...record, value: String(record.value ?? ""), installmentsCount: String((record.installments || []).length || 1) } : { ...record });
   };
   // Ao chegar por duplo clique em outra tela, localiza o registro original
   // e abre o mesmo formulário de edição já utilizado pela listagem.
@@ -122,20 +122,16 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     const stagesError = freightStagesError(form);
     if (stagesError) { setError(stagesError); return; }
     const freightValue = number(form.value);
-    const hasReceived = String(form.received ?? "").trim() !== "";
-    const hasBalance = String(form.currentBalance ?? "").trim() !== "";
-    const receivedAtTrip = hasReceived ? number(form.received) : hasBalance ? Math.round((freightValue - number(form.currentBalance)) * 100) / 100 : original ? number(original.received) : 0;
-    if (receivedAtTrip < 0 || (hasBalance && number(form.currentBalance) > freightValue + 0.009)) {
-      setError("O saldo restante deve estar entre zero e o valor do frete."); return;
-    }
-    if (original && Math.abs(receivedAtTrip - number(original.received)) > 0.009) {
-      setError("Este frete possui histórico de recebimentos. Registre alterações de pagamento em Contas a Receber para preservar os lançamentos."); return;
-    }
+    // Adiantamento e saldo restante não são mais lançados no frete.
+    // Recebimentos já existentes continuam preservados (Contas a Receber).
+    const receivedAtTrip = original ? number(original.received) : 0;
     if (receivedAtTrip > freightValue + 0.009) {
       setError("O valor do frete não pode ficar abaixo do total já recebido.");
       return;
     }
-    const value = { ...form, id: editingId || uid(), value: freightValue, discount: number(form.discount), toll: number(form.toll), bonus: number(form.bonus), commission: number(form.commission), received: receivedAtTrip, km: number(form.km), liters: number(form.liters), dieselPrice: number(form.dieselPrice), fuelActual: number(form.fuelActual), otherCosts: number(form.otherCosts), advance: form.advance === "" || form.advance == null ? null : number(form.advance), currentBalance: form.currentBalance === "" || form.currentBalance == null ? null : number(form.currentBalance) };
+    const value = { ...form, id: editingId || uid(), value: freightValue, discount: number(form.discount), toll: number(form.toll), bonus: number(form.bonus), commission: number(form.commission), received: receivedAtTrip, km: number(form.km), liters: number(form.liters), dieselPrice: number(form.dieselPrice), fuelActual: number(form.fuelActual), otherCosts: number(form.otherCosts) };
+    delete value.advance;
+    delete value.currentBalance;
     if (hasStages) {
       value.date = form.loadedTrip.date;
       value.origin = form.emptyTrip.origin;
@@ -146,12 +142,11 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       value.toll = number(form.emptyTrip.toll) + number(form.loadedTrip.toll);
       value.dieselPrice = value.liters > 0 ? value.fuelActual / value.liters : 0;
     }
-    if (hasStages) value.currentBalance = Math.max(0, freightValue - receivedAtTrip);
     value.fuelEstimated = number(value.liters) * number(value.dieselPrice);
     if (original) {
       value.receipts = Array.isArray(original.receipts) ? original.receipts : [];
     } else {
-      value.receipts = receivedAtTrip > 0 ? [{ id: uid(), date: value.date || today(), amount: receivedAtTrip, method: "Lançamento na viagem" }] : [];
+      value.receipts = [];
     }
     return commit({ ...data, freights: editingId ? allFreights.map((f) => f.id === editingId ? value : f) : [value, ...allFreights] });
   };

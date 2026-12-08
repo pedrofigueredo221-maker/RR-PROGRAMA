@@ -15,8 +15,7 @@ export function freightStagesError(form) {
   const trips = [form.emptyTrip, form.loadedTrip];
   const invalidTrip = trips.some((stage) => !STAGE_FIELDS.every((key) => filled(stage[key])) || number(stage.kmEnd) < number(stage.kmStart));
   if (invalidTrip || form.loadedTrip.date < form.emptyTrip.date) return "Confira as datas, quilômetros e abastecimentos das duas viagens.";
-  const missingFinancial = !form.driver || !form.truck || !form.commissionType || form.commission === "" || form.value === ""
-    || (form.received === "" && form.currentBalance === "");
+  const missingFinancial = !form.driver || !form.truck || !form.commissionType || form.commission === "" || form.value === "";
   if (missingFinancial) return "Preencha todos os campos financeiros obrigatórios.";
   return "";
 }
