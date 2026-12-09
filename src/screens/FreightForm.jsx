@@ -91,6 +91,7 @@ export default function FreightForm({
   employees = [],
   trucks = [],
   editing = false,
+  freights = [],
 }) {
   const patch = (key, next) => setValue((current) => ({ ...current, [key]: next }));
   const selectDriver = (driverName) => {
@@ -111,6 +112,7 @@ export default function FreightForm({
         saving={saving}
         employees={employees}
         trucks={trucks}
+        freights={freights}
         editing={editing}
       />
     );
