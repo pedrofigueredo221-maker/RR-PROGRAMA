@@ -229,3 +229,35 @@
     min-height: 38px;
   }
 }
+
+/* ---------- 4. Espaçamento entre linhas +10% (pedido em 09/12) ----------
+   Sem o campo "Valor da comissão" os dados do frete ficam em 2 linhas;
+   todos os espaçamentos verticais do formulário sobem 10%. */
+@media (min-width: 1051px) {
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage-top > .editor-field,
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage-grid > .editor-field {
+    gap: 3.3px; /* rótulo -> caixa: 3px */
+  }
+}
+@media (min-width: 1051px) and (max-height: 1000px) {
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage-top {
+    row-gap: 8.8px; /* 8px */
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage-grid {
+    row-gap: 7.7px; /* 7px */
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stages-pair {
+    row-gap: 11px; /* 10px */
+  }
+}
+@media (min-width: 1051px) and (min-height: 1001px) {
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage-top {
+    row-gap: 5.5px; /* 5px */
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stage-grid {
+    row-gap: 5.5px; /* 5px */
+  }
+  .form-dialog-backdrop .form-dialog .freight-stages-editor .freight-stages-pair {
+    row-gap: 22px; /* 20px */
+  }
+}

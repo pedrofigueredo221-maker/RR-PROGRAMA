@@ -310,12 +310,6 @@ export default function FreightStagesForm({
               />
             </label>
           </div>
-          {inputField(
-            "Valor da comissão (R$)",
-            money(liveCommission),
-            () => {},
-            { readOnly: true },
-          )}
           {inputField("Bônus (R$)", value.bonus, (v) => patch("bonus", v), { type: "number" })}
           {inputField("Outros custos (R$)", value.otherCosts, (v) => patch("otherCosts", v), { type: "number" })}
         </div>
