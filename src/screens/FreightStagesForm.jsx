@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef } from "react";
 import MunicipalityField from "../components/MunicipalityField.jsx";
 import { freightCommission, freightCost, freightProfit } from "../domain/freightCalculations.js";
+import { stageDieselPrice, suggestedKmStart, updateStageField } from "../domain/freightStages.js";
 import { money } from "../lib/formatters.js";
 import { freightMinimumMissing, freightSaveMode } from "../domain/freightValidation.js";
 import "../styles/freight-stages.css";
@@ -53,13 +54,14 @@ function inputField(
     </label>
   );
 }
-function Stage({ stage, title, update, loaded = false }) {
+function Stage({ stage, title, update, loaded = false, suggestedKm = "" }) {
   const km =
     stage.kmStart !== "" && stage.kmEnd !== "" && n(stage.kmEnd) >= n(stage.kmStart)
       ? n(stage.kmEnd) - n(stage.kmStart)
       : null;
   const average = km !== null && n(stage.liters) > 0 ? km / n(stage.liters) : null;
-  const price = stage.fuelTotal !== "" && n(stage.liters) > 0 ? n(stage.fuelTotal) / n(stage.liters) : null;
+  const dieselPrice = stageDieselPrice(stage);
+  const kmSuggested = !loaded && suggestedKm !== "" && String(stage.kmStart ?? "") === suggestedKm;
   const patch = (key) => (next) => update(key, next);
   return (
     <section className="freight-stage">
@@ -81,7 +83,7 @@ function Stage({ stage, title, update, loaded = false }) {
           required
           placeholder="Cidade - UF"
         />
-        {inputField("KM inicial", stage.kmStart, patch("kmStart"), {
+        {inputField(kmSuggested ? "KM inicial (sugerido)" : "KM inicial", stage.kmStart, patch("kmStart"), {
           type: "number",
           required: true,
           readOnly: loaded,
@@ -89,10 +91,12 @@ function Stage({ stage, title, update, loaded = false }) {
         {inputField("KM final", stage.kmEnd, patch("kmEnd"), { type: "number", required: true })}
         {inputField("KM rodado", km === null ? "" : String(km), () => {}, { readOnly: true })}
         {inputField("Diesel (litros)", stage.liters, patch("liters"), { type: "number", required: true })}
-        {inputField("Valor abastecido (R$)", stage.fuelTotal, patch("fuelTotal"), { type: "number", required: true })}
+        {inputField("Valor do litro (R$)", dieselPrice, patch("dieselPrice"), { type: "number", required: true })}
+        {inputField("Valor abastecido (R$)", stage.fuelTotal === "" || stage.fuelTotal == null ? "" : n(stage.fuelTotal).toFixed(2), () => {}, {
+          readOnly: true,
+        })}
         {inputField("Média (km/L)", average === null ? "" : average.toFixed(2), () => {}, { readOnly: true })}
         {inputField("Pedágio (R$)", stage.toll, patch("toll"), { type: "number", required: true })}
-        {inputField("Preço do diesel (R$/L)", price === null ? "" : price.toFixed(2), () => {}, { readOnly: true })}
         {inputField(
           title === "Viagem Carregada" ? "Custo Viagem Carregada" : "Custo Viagem Vazia",
           stage.fuelTotal === "" || stage.toll === "" ? "" : (n(stage.fuelTotal) + n(stage.toll)).toFixed(2),
@@ -124,6 +128,7 @@ export default function FreightStagesForm({
   employees = [],
   trucks = [],
   editing = false,
+  freights = [],
 }) {
   const formRef = useRef(null);
   const summaryRef = useRef(null);
@@ -144,15 +149,28 @@ export default function FreightStagesForm({
     };
   }, []);
   const patch = (key, next) => setValue((current) => ({ ...current, [key]: next }));
+  // KM inicial da viagem vazia = último KM final do caminhão (o usuário pode alterar).
+  // Só preenche quando o campo está vazio ou ainda tem a sugestão do caminhão anterior.
+  const kmSuggestion = (truckName, current) =>
+    suggestedKmStart(trucks.find((item) => item.name === truckName), freights, current.id);
+  const withSuggestedKm = (current, truckName) => {
+    const updated = { ...current, truck: truckName };
+    const kmStart = String(current.emptyTrip?.kmStart ?? "");
+    const previous = kmSuggestion(current.truck, current);
+    if (kmStart !== "" && kmStart !== previous) return updated;
+    const next = kmSuggestion(truckName, current);
+    if (next === kmStart) return updated;
+    return { ...updated, emptyTrip: { ...(current.emptyTrip || {}), kmStart: next } };
+  };
+  const selectTruck = (truckName) => setValue((current) => withSuggestedKm(current, truckName));
   const selectDriver = (driverName) => {
     const employee = employees.find((item) => item.name === driverName && item.role === "Motorista");
     const linkedTruck = employee
       ? trucks.find((truck) => truck.driverId === employee.id && truck.active !== false)
       : null;
     setValue((current) => ({
-      ...current,
+      ...withSuggestedKm(current, linkedTruck?.name || ""),
       driver: driverName,
-      truck: linkedTruck?.name || "",
       commissionType:
         employee?.commissionType === "percent" || employee?.commissionType === "fixed" ? employee.commissionType : "",
       commission:
@@ -162,7 +180,7 @@ export default function FreightStagesForm({
   };
   const updateStage = (key) => (field, next) =>
     setValue((current) => {
-      const updated = { ...current, [key]: { ...current[key], [field]: next } };
+      const updated = { ...current, [key]: updateStageField(current[key], field, next) };
       if (key === "emptyTrip" && field === "destination") {
         updated.loadedTrip = { ...current.loadedTrip, origin: next };
       }
@@ -174,24 +192,27 @@ export default function FreightStagesForm({
   const truck = trucks.find((item) => item.name === value.truck);
   const totalFuel = stages.reduce((sum, item) => sum + n(value[item.key]?.fuelTotal), 0);
   const totalToll = stages.reduce((sum, item) => sum + n(value[item.key]?.toll), 0);
-  // Em fretes antigos, as etapas podem estar vazias apesar de os custos totais já estarem salvos.
-  // Até que as duas etapas sejam preenchidas, preservar os valores financeiros persistidos.
-  const stagesHaveCosts = stages.every(
-    ({ key }) =>
-      value[key] && String(value[key].fuelTotal ?? "").trim() !== "" && String(value[key].toll ?? "").trim() !== "",
-  );
+  // Em fretes antigos, as etapas podem estar vazias apesar de os custos totais já estarem salvos:
+  // enquanto nenhuma etapa tiver o valor, vale o total persistido.
+  // Assim que qualquer etapa tiver o valor digitado, ele já entra no cálculo (comissão instantânea).
+  const stagesHave = (field) => stages.some(({ key }) => String(value[key]?.[field] ?? "").trim() !== "");
   const calculation = {
     ...value,
-    fuelActual: stagesHaveCosts ? totalFuel : n(value.fuelActual),
-    toll: stagesHaveCosts ? totalToll : n(value.toll),
+    fuelActual: stagesHave("fuelTotal") ? totalFuel : n(value.fuelActual),
+    toll: stagesHave("toll") ? totalToll : n(value.toll),
   };
-  const costStage = (key) => n(value[key]?.fuelTotal) + n(value[key]?.toll);
+  // Comissão recalculada a cada tecla: não depende das etapas estarem completas.
+  const liveCommission = freightCommission(calculation);
+  const costStage = (key) =>
+    String(value[key]?.fuelTotal ?? "").trim() === "" && String(value[key]?.toll ?? "").trim() === ""
+      ? null
+      : n(value[key]?.fuelTotal) + n(value[key]?.toll);
   const summary = [
-    ["Custo viagem vazia", stagesHaveCosts ? costStage("emptyTrip") : null],
-    ["Custo viagem carregada", stagesHaveCosts ? costStage("loadedTrip") : null],
-    ["Comissão estimada", freightCommission(calculation)],
+    ["Custo viagem vazia", costStage("emptyTrip")],
+    ["Custo viagem carregada", costStage("loadedTrip")],
+    ["Comissão estimada", liveCommission],
     ["Bônus", n(value.bonus)],
-    ["Total motorista", freightCommission(calculation) + n(value.bonus)],
+    ["Total motorista", liveCommission + n(value.bonus)],
     ["Custo total da viagem", freightCost(calculation)],
     ["Lucro estimado", freightProfit(calculation)],
   ];
@@ -254,7 +275,7 @@ export default function FreightStagesForm({
         <div className="freight-stage-top">
           {inputField("Motorista", value.driver, selectDriver, { required: true, minimum: true, options: drivers })}
           {inputField("Valor do frete (R$)", value.value, (v) => patch("value", v), { type: "number", required: true })}
-          {inputField("Caminhão", value.truck, (v) => patch("truck", v), { required: true, minimum: true, options: truckOptions })}
+          {inputField("Caminhão", value.truck, selectTruck, { required: true, minimum: true, options: truckOptions })}
           {inputField("Placa", truck?.plate || "", () => {}, { readOnly: true })}
           {inputField(
             "Custo total da viagem (R$)",
@@ -289,6 +310,12 @@ export default function FreightStagesForm({
               />
             </label>
           </div>
+          {inputField(
+            "Valor da comissão (R$)",
+            money(liveCommission),
+            () => {},
+            { readOnly: true },
+          )}
           {inputField("Bônus (R$)", value.bonus, (v) => patch("bonus", v), { type: "number" })}
           {inputField("Outros custos (R$)", value.otherCosts, (v) => patch("otherCosts", v), { type: "number" })}
         </div>
@@ -300,6 +327,7 @@ export default function FreightStagesForm({
               stage={value[key] || {}}
               update={updateStage(key)}
               loaded={key === "loadedTrip"}
+              suggestedKm={key === "emptyTrip" ? kmSuggestion(value.truck, value) : ""}
             />
           ))}
         </div>

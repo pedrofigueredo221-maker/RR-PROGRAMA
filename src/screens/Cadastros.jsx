@@ -1,4 +1,5 @@
 import FormularioFuncionario from "./FormularioFuncionario.jsx";
+import { todayISO } from "../lib/formatters.js";
 import { normalizeSearch } from "../lib/recordSearch.js";
 import FormDialog from "../components/FormDialog.jsx";
 import AddRecordButton from "../components/AddRecordButton.jsx";
@@ -93,6 +94,7 @@ export default function Cadastros({ controller }) {
           .map((employee) => ({ value: employee.id, label: employee.name })),
       ],
     },
+    { key: "lastKm", label: "Último KM (sugerido na próxima viagem)", type: "number", min: "0", step: "1" },
     { key: "active", label: "Ativo", type: "checkbox" },
   ];
   const categoryFields = [{ key: "name", label: "Nome da categoria", required: true }];
@@ -130,6 +132,10 @@ export default function Cadastros({ controller }) {
 
     if (tab === "trucks") {
       const row = { ...form, id: editingId || uid() };
+      const previous = (data.trucks || []).find((truck) => truck.id === editingId);
+      row.lastKm = String(form.lastKm ?? "").trim() === "" ? "" : number(form.lastKm);
+      // KM corrigido à mão no cadastro vale a partir de hoje (até a próxima viagem lançada).
+      if (String(row.lastKm) !== String(previous?.lastKm ?? "")) row.lastKmDate = todayISO();
       return commit({
         ...data,
         trucks: editingId
@@ -330,6 +336,7 @@ export default function Cadastros({ controller }) {
                 <th>Caminhão</th>
                 <th>Placa</th>
                 <th>Motorista</th>
+                <th>Último KM</th>
                 <th>Status</th>
                 {!readOnly && <th>Ações</th>}
               </tr>
@@ -352,6 +359,7 @@ export default function Cadastros({ controller }) {
                   <td>{truck.name}</td>
                   <td>{truck.plate || "—"}</td>
                   <td>{(data.employees || []).find((employee) => employee.id === truck.driverId)?.name || "—"}</td>
+                  <td>{truck.lastKm === "" || truck.lastKm == null ? "—" : Number(truck.lastKm).toLocaleString("pt-BR")}</td>
                   <td>{truck.active === false ? "Inativo" : "Ativo"}</td>
                   {!readOnly && (
                     <td>

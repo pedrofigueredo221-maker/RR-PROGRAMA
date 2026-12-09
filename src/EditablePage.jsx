@@ -7,6 +7,7 @@ import { money as formatMoney, dateLabel, todayISO as today } from "./lib/format
 import { currentMonthRange, isWithinPeriod } from "./lib/dates.js";
 import { buildExpenseInstallments } from "./domain/expenseAccounts.js";
 import { DRAFT_TOP_FIELDS, freightContradiction, freightMinimumMissing, freightSaveMode } from "./domain/freightValidation.js";
+import { syncTrucksLastKm } from "./domain/freightStages.js";
 import Fretes from "./screens/Fretes.jsx";
 import Despesas from "./screens/Despesas.jsx";
 import ContasAReceber from "./screens/ContasAReceber.jsx";
@@ -39,6 +40,7 @@ const blankStage = () => ({
   kmStart: "",
   kmEnd: "",
   liters: "",
+  dieselPrice: "",
   fuelTotal: "",
   toll: "",
 });
@@ -319,7 +321,10 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       return;
     }
     if (!window.confirm("Confirma excluir este registro? Esta ação será salva no banco compartilhado.")) return;
-    await commit({ ...data, [key]: data[key].filter((item) => item.id !== record.id) });
+    const remaining = data[key].filter((item) => item.id !== record.id);
+    // Excluir uma viagem devolve ao caminhão o KM final da viagem anterior.
+    const trucks = key === "freights" ? syncTrucksLastKm(data.trucks || [], remaining, [record.truck]) : data.trucks;
+    await commit({ ...data, [key]: remaining, ...(key === "freights" ? { trucks } : {}) });
   };
   const allFreights = data.freights || [];
   const allExpenses = data.expenses || [];
@@ -402,9 +407,12 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       delete value.blankFields;
     }
     value.receipts = original && Array.isArray(original.receipts) ? original.receipts : [];
+    const freights = editingId ? allFreights.map((f) => (f.id === editingId ? value : f)) : [value, ...allFreights];
     return commit({
       ...data,
-      freights: editingId ? allFreights.map((f) => (f.id === editingId ? value : f)) : [value, ...allFreights],
+      freights,
+      // Guarda no cadastro do caminhão o último KM final, para sugerir o KM inicial da próxima viagem.
+      trucks: syncTrucksLastKm(data.trucks || [], freights, [value.truck, original?.truck]),
     });
   };
   const saveExpense = () => {
