@@ -268,9 +268,6 @@ export default function FreightStagesForm({
       >
         <div className="editor-heading">
           <h3>{editing ? "EDITAR FRETE" : "ADICIONAR FRETE"}</h3>
-          <button type="button" className="secondary-button" onClick={onCancel}>
-            Cancelar
-          </button>
         </div>
         <div className="freight-stage-top">
           {inputField("Motorista", value.driver, selectDriver, { required: true, minimum: true, options: drivers })}
@@ -348,6 +345,9 @@ export default function FreightStagesForm({
           {minimumMissing.length > 0 && (
             <p className="freight-save-hint">Para salvar, preencha: {minimumMissing.join(", ")}.</p>
           )}
+          <button type="button" className="secondary-button freight-cancel-button" onClick={onCancel}>
+            Cancelar
+          </button>
           {editing && onDelete && (
             <button type="button" className="danger-button freight-delete-button" disabled={saving} onClick={onDelete}>
               Excluir frete

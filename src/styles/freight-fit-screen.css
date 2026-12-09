@@ -261,3 +261,24 @@
     row-gap: 22px; /* 20px */
   }
 }
+
+/* ---------- 5. Cancelar no rodapé (pedido em 09/12) ----------
+   Cancelar, Excluir frete e Salvar frete juntos no final do formulário,
+   com o mesmo formato e altura; cada um na cor padrão do programa
+   (secundário branco, exclusão vermelha, salvar escuro). */
+.freight-editor .editor-actions > .freight-cancel-button {
+  text-transform: uppercase;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  font-weight: 700;
+  border-radius: 7px;
+  border: 1px solid #d7dfe5;
+  background: #fff;
+  color: #273649;
+}
+.freight-editor .editor-actions > .freight-cancel-button:hover {
+  background: #f4f7f8;
+}
+.freight-stages-editor .editor-actions > button:is(.primary-button, .danger-button, .secondary-button) {
+  min-height: 38px;
+  padding: 8px 16px;
+}
