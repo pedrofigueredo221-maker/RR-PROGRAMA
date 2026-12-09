@@ -108,3 +108,50 @@ test("abastecimento gera despesa em Combustível e preserva parcelas pagas", () 
   const paid = [{ due: "2026-12-07", value: 600, paid: 600, payments: [{}] }];
   assert.equal(buildFuelingExpense(entry, truck, { id: "ex", installments: paid }, "ex").installments, paid);
 });
+
+/* ---------- Abastecimentos: lançamento rápido ---------- */
+import {
+  blankFuelingForm, fuelingWarnings, lastTruckFueling, updateFuelingField, usedValues,
+} from "../src/domain/fuelings.js";
+
+test("litros × preço do litro calcula o total; digitar o total calcula o preço", () => {
+  let form = blankFuelingForm("2026-12-09");
+  form = updateFuelingField(form, "liters", "669");
+  form = updateFuelingField(form, "price", "6.39");
+  assert.equal(form.amount, "4274.91");
+  form = updateFuelingField(form, "amount", "4281.3");
+  assert.equal(form.price, "6.4");
+  let other = updateFuelingField(blankFuelingForm("2026-12-09"), "amount", "1962");
+  other = updateFuelingField(other, "liters", "300");
+  assert.deepEqual([other.amount, other.price], ["1962", "6.54"], "total digitado antes dos litros não some");
+});
+
+test("ARLA não completa tanque, não entra na média e vira despesa de ARLA", () => {
+  const truck = { id: "t1", name: "Caminhão 1", plate: "FZH0672" };
+  const form = updateFuelingField({ ...blankFuelingForm("2026-12-04"), truckId: "t1", liters: "44", amount: "164.34" }, "fuelType", "arla");
+  const arla = buildFuelingEntry(form, truck, "arla");
+  assert.deepEqual([arla.fuelType, arla.fullTank, "price" in arla], ["arla", false, false]);
+  assert.equal(buildFuelingExpense(arla, truck, null, "ex").description, "ARLA · Caminhão 1");
+  const withArla = [...fuelings, { ...arla, date: "2026-12-06", odometer: null }];
+  assert.equal(consumptionAverage(withArla, fuelings[2]), 1000 / 250);
+});
+
+test("folha do Samuel: avisa data trocada e dois tanques completos colados", () => {
+  const saved = [
+    { id: "1", truckId: "t1", date: "2026-11-30", liters: 669, odometer: 502576, fullTank: true, driverId: "samuel", station: "Tégma" },
+    { id: "2", truckId: "t1", date: "2026-12-04", liters: 300, odometer: null, fullTank: false, station: "Ypê" },
+    { id: "3", truckId: "t1", date: "2026-12-07", liters: 487, odometer: 504380, fullTank: true, station: "Chácara" },
+  ];
+  const wrongMonth = { truckId: "t1", date: "2026-11-07", liters: "487", odometer: "504380", fullTank: true };
+  assert.match(fuelingWarnings(saved.slice(0, 2), wrongMonth, null, "2026-12-09").join(" "), /KM fora de ordem/);
+  const pavao = { truckId: "t1", date: "2026-12-07", liters: "54", odometer: "504385", fullTank: true };
+  assert.match(fuelingWarnings(saved, pavao, null, "2026-12-09").join(" "), /a 5 km deste/);
+  const fixed = saved.map((item) => item.id === "3" ? { ...item, fullTank: false } : item);
+  assert.equal(fuelingWarnings(fixed, pavao, null, "2026-12-09").length, 0);
+  assert.equal(previewConsumption(fixed, pavao, null).toFixed(2), "2.15");
+  assert.equal(lastTruckFueling(saved, "t1").id, "3");
+  assert.equal(lastTruckFueling(saved, "t1", "3").id, "2");
+  assert.deepEqual(usedValues([...saved, { station: "Ypê" }], "station")[0], "Ypê");
+  const next = blankFuelingForm("2026-12-09", { date: "2026-12-07", truckId: "t1", driverId: "samuel" });
+  assert.deepEqual([next.date, next.truckId, next.driverId, next.liters], ["2026-12-07", "t1", "samuel", ""]);
+});

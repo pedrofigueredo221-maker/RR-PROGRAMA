@@ -219,7 +219,7 @@
 
 /* Abastecimentos: coluna TANQUE COMPLETO 25% mais estreita (275px -> ~206px).
    Apenas a tabela de consulta; formulário e dados permanecem intactos. */
-.rr-fuelings .table-scroll table :is(th, td):nth-child(8) {
+.rr-fuelings .table-scroll table :is(th, td):nth-child(9) {
   width: 206px;
   max-width: 206px;
   white-space: nowrap;
@@ -312,4 +312,38 @@
 .form-dialog-backdrop .fueling-record-editor .fueling-editor-grid .fueling-amount-field > span {
   white-space: nowrap;
   font-size: 13px;
+}
+
+/* Lançamento rápido: confirmação, avisos e dois botões de salvar. */
+.form-dialog-backdrop .fueling-record-editor .fueling-saved {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border: 1px solid #9fd3ad;
+  border-radius: 7px;
+  background: #e8f6ec;
+  color: #1d5b2c;
+  font-weight: 700;
+}
+.form-dialog-backdrop .fueling-record-editor .fueling-warnings {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  list-style: none;
+  border: 1px solid #e6c36a;
+  border-radius: 7px;
+  background: #fff6dc;
+  color: #5a4300;
+  font-size: 13px;
+  display: grid;
+  gap: 6px;
+}
+.form-dialog-backdrop .record-editor .editor-actions.fueling-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.form-dialog-backdrop .record-editor .editor-actions.fueling-actions > .secondary-button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-weight: 700;
+  white-space: nowrap;
 }
