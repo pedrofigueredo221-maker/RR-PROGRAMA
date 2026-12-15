@@ -3,10 +3,10 @@ import RouteDisplay from "../components/RouteDisplay.jsx";
 import "../styles/freight-table-standard.css";
 import "../styles/corporate-table-headings.css";
 import { useMemo, useState } from "react";
-import { freightCommission, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
+import { freightCommission, freightDriverPayment, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
 import { money, dateLabel, todayISO } from "../lib/formatters.js";
 import { currentMonthRange, isWithinPeriod } from "../lib/dates.js";
-import { expenseOpen, upcomingInstallments } from "../domain/expenseAccounts.js";
+import { upcomingInstallments } from "../domain/expenseAccounts.js";
 import BalanceDetailDialog from "../components/BalanceDetailDialog.jsx";
 import "../styles/balanco-geral.css";
 
@@ -31,11 +31,6 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
     const expenses = Array.isArray(data.expenses) ? data.expenses : [];
     const selected = freights.filter((f) => inRange(f.date));
     // Usa as funções financeiras do domínio React para manter os indicadores consistentes.
-    const receivable = selected.reduce(
-      (sum, f) => sum + Math.max(0, Number(f.value || 0) - Number(f.received || 0)),
-      0,
-    );
-    const payable = expenses.filter((exp) => inRange(exp.created)).reduce((sum, exp) => sum + expenseOpen(exp), 0);
     const expenseTotal = expenses
       .filter((exp) => inRange(exp.created))
       .reduce((sum, exp) => sum + Number(exp.value || 0), 0);
@@ -43,8 +38,10 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
       selected,
       revenue: selected.reduce((sum, f) => sum + Number(f.value || 0), 0),
       profit: selected.reduce((sum, f) => sum + freightProfit(f), 0) - expenseTotal,
-      receivable,
-      payable,
+      // Pedágio + combustível + outros custos de todas as viagens (mesma conta da coluna "Custo total").
+      costs: selected.reduce((sum, f) => sum + freightOperatingCosts(f), 0),
+      // Comissão + bônus de todos os motoristas no período.
+      drivers: selected.reduce((sum, f) => sum + freightDriverPayment(f), 0),
       recent: [...selected].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 6),
     };
   }, [data, startDate, endDate]);
@@ -95,9 +92,17 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
           type="button"
           className="balance-stat-action"
           onClick={() => setDetail("revenue")}
-          aria-label="Ver detalhamento do faturamento do mês"
+          aria-label="Ver detalhamento do faturamento do período"
         >
           <StatCard label="Faturamento do período" value={money(summary.revenue)} />
+        </button>
+        <button
+          type="button"
+          className="balance-stat-action"
+          onClick={() => setDetail("costs")}
+          aria-label="Ver detalhamento do custo das viagens"
+        >
+          <StatCard label="Custo das viagens" value={money(summary.costs)} tone="negative" />
         </button>
         <button
           type="button"
@@ -105,23 +110,15 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
           onClick={() => setDetail("profit")}
           aria-label="Ver detalhamento do lucro estimado"
         >
-          <StatCard label="Lucro estimado do período" value={money(summary.profit)} tone="positive" />
+          <StatCard label="Lucro estimado" value={money(summary.profit)} tone="positive" />
         </button>
         <button
           type="button"
           className="balance-stat-action"
-          onClick={() => setDetail("receivable")}
-          aria-label="Ver detalhamento dos valores a receber"
+          onClick={() => setDetail("drivers")}
+          aria-label="Ver detalhamento do pagamento dos motoristas"
         >
-          <StatCard label="Valores a receber" value={money(summary.receivable)} tone="attention" />
-        </button>
-        <button
-          type="button"
-          className="balance-stat-action"
-          onClick={() => setDetail("payable")}
-          aria-label="Ver detalhamento das contas a pagar"
-        >
-          <StatCard label="Contas a pagar" value={money(summary.payable)} tone="negative" />
+          <StatCard label="Pagamento dos motoristas" value={money(summary.drivers)} tone="attention" />
         </button>
       </div>
       {(dueSoon.overdue.length > 0 || dueSoon.upcoming.length > 0) && (

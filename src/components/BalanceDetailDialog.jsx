@@ -1,19 +1,25 @@
 import { useEffect } from "react";
 import { money, dateLabel } from "../lib/formatters.js";
-import { freightCommission, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
+import { freightBonus, freightCommission, freightDriverPayment, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
 import "../styles/balanco-geral.css";
 
 const amount = (value) => Number(value) || 0;
-const paidExpense = (expense) =>
-  Array.isArray(expense.installments)
-    ? expense.installments.reduce((total, installment) => total + amount(installment.paid), 0)
-    : amount(expense.paid);
 const titles = {
   revenue: "Faturamento do período",
-  profit: "Lucro estimado do período",
-  receivable: "Valores a receber",
-  payable: "Contas a pagar",
+  costs: "Custo das viagens",
+  profit: "Lucro estimado",
+  drivers: "Pagamento dos motoristas",
 };
+const routeOf = (f) => (f.origin && f.destination ? f.origin + " → " + f.destination : f.origin || f.destination || "");
+const freightRow = (f, i, detail, value) => ({
+  id: f.id || i,
+  sourceId: f.id,
+  sourcePage: "freights",
+  date: f.date,
+  description: [f.driver, routeOf(f)].filter(Boolean).join(" · "),
+  detail,
+  value,
+});
 export default function BalanceDetailDialog({ type, startDate, endDate, data, onClose, onOpenRecord }) {
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -37,72 +43,44 @@ export default function BalanceDetailDialog({ type, startDate, endDate, data, on
   const selectedExpenses = expenses.filter((e) => inRange(e.created));
   const rows =
     type === "revenue"
-      ? selectedFreights.map((f, i) => ({
-          id: f.id || i,
-          sourceId: f.id,
-          sourcePage: "freights",
-          date: f.date,
-          description: [
-            f.driver,
-            f.origin && f.destination ? f.origin + " → " + f.destination : f.origin || f.destination,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          detail: "Valor do frete",
-          value: amount(f.value),
-        }))
-      : type === "profit"
-        ? [
-            ...selectedFreights.map((f, i) => ({
-              id: "f" + (f.id || i),
-              sourceId: f.id,
-              sourcePage: "freights",
-              date: f.date,
-              description: [f.driver, f.origin && f.destination ? f.origin + " → " + f.destination : ""]
-                .filter(Boolean)
-                .join(" · "),
-              detail:
-                "Frete " +
-                money(f.value) +
-                " · Custos " +
-                money(freightOperatingCosts(f)) +
-                " · Comissão " +
-                money(freightCommission(f)),
-              value: freightProfit(f),
-            })),
-            ...selectedExpenses.map((e, i) => ({
-              id: "e" + (e.id || i),
-              sourceId: e.id,
-              sourcePage: "expenses",
-              date: e.created,
-              description: e.description || e.category || "Despesa",
-              detail: "Despesa do mês deduzida do lucro",
-              value: -amount(e.value),
-            })),
-          ]
-        : type === "receivable"
+      ? selectedFreights.map((f, i) => freightRow(f, i, "Valor do frete", amount(f.value)))
+      : type === "costs"
+        ? selectedFreights
+            .map((f, i) =>
+              freightRow(
+                f,
+                i,
+                "Pedágio " + money(f.toll) + " · Combustível " + money(f.fuelActual) + " · Outros " + money(f.otherCosts),
+                freightOperatingCosts(f),
+              ),
+            )
+            .filter((r) => r.value > 0)
+        : type === "drivers"
           ? selectedFreights
-              .map((f, i) => ({
-                id: f.id || i,
-                date: f.date,
-                description: [f.driver, f.origin && f.destination ? f.origin + " → " + f.destination : ""]
-                  .filter(Boolean)
-                  .join(" · "),
-                detail: "Frete " + money(f.value) + " · Recebido " + money(f.received),
-                value: Math.max(0, amount(f.value) - amount(f.received)),
-              }))
+              .map((f, i) =>
+                freightRow(f, i, "Comissão " + money(freightCommission(f)) + " · Bônus " + money(freightBonus(f)), freightDriverPayment(f)),
+              )
               .filter((r) => r.value > 0)
-          : selectedExpenses
-              .map((e, i) => ({
-                id: e.id || i,
+          : [
+              ...selectedFreights.map((f, i) => ({
+                ...freightRow(
+                  f,
+                  i,
+                  "Frete " + money(f.value) + " · Custos " + money(freightOperatingCosts(f)) + " · Comissão " + money(freightCommission(f)),
+                  freightProfit(f),
+                ),
+                id: "f" + (f.id || i),
+              })),
+              ...selectedExpenses.map((e, i) => ({
+                id: "e" + (e.id || i),
                 sourceId: e.id,
                 sourcePage: "expenses",
                 date: e.created,
                 description: e.description || e.category || "Despesa",
-                detail: "Total " + money(e.value) + " · Pago " + money(paidExpense(e)),
-                value: Math.max(0, amount(e.value) - paidExpense(e)),
-              }))
-              .filter((r) => r.value > 0);
+                detail: "Despesa do período deduzida do lucro",
+                value: -amount(e.value),
+              })),
+            ];
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const periodLabel = `Período: ${dateLabel(startDate)} - ${dateLabel(endDate)}`;
   return (
