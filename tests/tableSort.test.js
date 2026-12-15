@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cellSortValue, compareCells } from "../src/lib/tableSort.js";
+import { cellSortValue, compareCells, compareRows, findDateColumn } from "../src/lib/tableSort.js";
 
 test("reconhece datas, valores em R$, números e texto", () => {
   assert.deepEqual(cellSortValue("08/12/2026"), { type: "number", value: 20261208 });
@@ -30,4 +30,28 @@ test("vazios ficam no fim nas duas direções", () => {
 test("texto com acentos em ordem alfabética", () => {
   const names = ["Gurupi - TO", "Anápolis - GO", "Saltinho - SP"];
   assert.deepEqual([...names].sort((a, b) => compareCells(a, b)), ["Anápolis - GO", "Gurupi - TO", "Saltinho - SP"]);
+});
+
+test("acha a coluna de data para a 2ª prioridade", () => {
+  assert.equal(findDateColumn(["Data", "Motorista", "Trajeto"]), 0);
+  assert.equal(findDateColumn(["Descrição", "Data do pagamento ▲", "Valor"]), 1);
+  assert.equal(findDateColumn(["Parcela", "Vencimento", "Valor"]), 1);
+  assert.equal(findDateColumn(["Nome", "Função"]), -1);
+});
+
+test("ordena pela coluna clicada e depois pela data", () => {
+  const rows = [
+    ["08/12/2026", "Diego"],
+    ["01/12/2026", "Samuel"],
+    ["03/12/2026", "Diego"],
+    ["15/11/2026", "Samuel"],
+    ["01/12/2026", "Diego"],
+  ];
+  const byDriver = [...rows].sort((a, b) => compareRows(a, b, 1, "asc", 0));
+  assert.deepEqual(byDriver.map((row) => row.join(" ")), [
+    "01/12/2026 Diego", "03/12/2026 Diego", "08/12/2026 Diego",
+    "15/11/2026 Samuel", "01/12/2026 Samuel",
+  ]);
+  const desc = [...rows].sort((a, b) => compareRows(a, b, 1, "desc", 0));
+  assert.deepEqual(desc.map((row) => row[0]), ["15/11/2026", "01/12/2026", "01/12/2026", "03/12/2026", "08/12/2026"]);
 });

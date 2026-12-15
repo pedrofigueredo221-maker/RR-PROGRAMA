@@ -2,7 +2,9 @@
  * Ordenação por coluna em TODAS as tabelas do sistema.
  *
  * Clique no título de uma coluna: 1º clique ordena crescente (▲), 2º decrescente (▼),
- * 3º volta à ordem original. Reconhece datas (dd/mm/aaaa), valores em R$, números,
+ * 3º volta à ordem original. Quando o usuário ordena por outra coluna (ex.: Motorista),
+ * a DATA entra como segunda prioridade: linhas empatadas ficam em ordem cronológica.
+ * Reconhece datas (dd/mm/aaaa), valores em R$, números,
  * percentuais e texto. Funciona também nas tabelas que forem criadas depois, sem
  * precisar alterar cada tela.
  *
@@ -46,6 +48,31 @@ export function compareCells(a, b, direction = "asc") {
   return String(left.value).localeCompare(String(right.value), "pt-BR", { numeric: true }) * sign;
 }
 
+/**
+ * Descobre a coluna de data da tabela para usar como 2ª prioridade.
+ * Prefere a coluna "Data"; depois qualquer título que comece com "Data";
+ * por último "Vencimento". Retorna -1 se a tabela não tiver data.
+ */
+export function findDateColumn(headers) {
+  const names = headers.map((text) => String(text ?? "").replace(/[▲▼↕]/g, "").trim().toLocaleLowerCase("pt-BR"));
+  let index = names.indexOf("data");
+  if (index < 0) index = names.findIndex((name) => name.startsWith("data"));
+  if (index < 0) index = names.indexOf("vencimento");
+  return index;
+}
+
+/**
+ * Compara duas linhas (arrays com o texto das células).
+ * 1ª prioridade: coluna clicada. 2ª: data (crescente), se não for a própria coluna clicada.
+ */
+export function compareRows(a, b, column, direction, dateColumn = -1) {
+  if (!direction) return 0;
+  const primary = compareCells(a[column], b[column], direction);
+  if (primary) return primary;
+  if (dateColumn >= 0 && dateColumn !== column) return compareCells(a[dateColumn], b[dateColumn], "asc");
+  return 0;
+}
+
 /* ---------- Integração com o navegador ---------- */
 
 const state = new WeakMap(); // table -> { column, direction, observer, applying }
@@ -75,12 +102,11 @@ function applySort(table) {
   current.applying = true;
   markOriginalOrder(tbody);
   const rows = dataRows(tbody);
-  const cellText = (row) => row.cells[current.column]?.textContent ?? "";
+  const dateColumn = findDateColumn(headerCells(table).map((th) => th.textContent));
+  const texts = new Map(rows.map((row) => [row, Array.from(row.cells, (cell) => cell.textContent ?? "")]));
   rows.sort((a, b) => {
-    if (current.direction) {
-      const result = compareCells(cellText(a), cellText(b), current.direction);
-      if (result) return result;
-    }
+    const result = compareRows(texts.get(a), texts.get(b), current.column, current.direction, dateColumn);
+    if (result) return result;
     return Number(a.dataset.sortIndex) - Number(b.dataset.sortIndex);
   });
   const trailing = Array.from(tbody.rows).filter((row) => !rows.includes(row));
