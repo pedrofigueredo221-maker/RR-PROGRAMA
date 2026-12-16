@@ -257,11 +257,11 @@ function FuelingForm({ form, setForm, editing, saving, trucks, drivers, records,
       <label className={requiredClass(!isPositive(form.liters))}> Litros *<input type="number" inputMode="decimal" min="0.001" step="0.001" required value={form.liters} onChange={set("liters")} /></label>
 
       <label className={requiredClass(!isPositive(form.amount), "fueling-amount-field")}><span>Valor total (R$) *</span><input type="number" inputMode="decimal" min="0.01" step="0.01" required placeholder="Calcula sozinho" value={form.amount} onChange={set("amount")} /></label>
-      {!arla && <label className="editor-field">Quilometragem<input type="number" inputMode="numeric" min="0" step="1" placeholder={last?.odometer ? `Último: ${Number(last.odometer).toLocaleString("pt-BR")}` : ""} value={form.odometer ?? ""} onChange={set("odometer")} /></label>}
       {!arla && <label className="editor-field">Completou o tanque?<select value={form.fullTank ? "sim" : "nao"} onChange={(e) => setForm({ ...form, fullTank: e.target.value === "sim" })}>
         <option value="sim">Sim</option>
         <option value="nao">Não</option>
       </select></label>}
+      {!arla && <label className="editor-field">Quilometragem<input type="number" inputMode="numeric" min="0" step="1" placeholder={last?.odometer ? `Último: ${Number(last.odometer).toLocaleString("pt-BR")}` : ""} value={form.odometer ?? ""} onChange={set("odometer")} /></label>}
 
       <label className="editor-field">Posto<input list="fueling-stations" value={form.station} onChange={set("station")} /></label>
       <datalist id="fueling-stations">{stations.map((name) => <option key={name} value={name} />)}</datalist>
