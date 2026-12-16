@@ -253,8 +253,8 @@ function FuelingForm({ form, setForm, editing, saving, trucks, drivers, records,
       <label className="editor-field">Tipo<select value={form.fuelType || "diesel"} onChange={set("fuelType")}>
         {FUEL_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
       </select></label>
-      <label className={requiredClass(!isPositive(form.liters))}> Litros *<input type="number" inputMode="decimal" autoFocus={Boolean(form.truckId)} min="0.001" step="0.001" required value={form.liters} onChange={set("liters")} /></label>
-      <label className="editor-field">Preço do litro (R$)<input type="number" inputMode="decimal" min="0" step="0.001" placeholder="Ex.: 6,39" value={form.price ?? ""} onChange={set("price")} /></label>
+      <label className="editor-field">Preço do litro (R$)<input type="number" inputMode="decimal" autoFocus={Boolean(form.truckId)} min="0" step="0.001" placeholder="Ex.: 6,39" value={form.price ?? ""} onChange={set("price")} /></label>
+      <label className={requiredClass(!isPositive(form.liters))}> Litros *<input type="number" inputMode="decimal" min="0.001" step="0.001" required value={form.liters} onChange={set("liters")} /></label>
 
       <label className={requiredClass(!isPositive(form.amount), "fueling-amount-field")}><span>Valor total (R$) *</span><input type="number" inputMode="decimal" min="0.01" step="0.01" required placeholder="Calcula sozinho" value={form.amount} onChange={set("amount")} /></label>
       {!arla && <label className="editor-field">Quilometragem<input type="number" inputMode="numeric" min="0" step="1" placeholder={last?.odometer ? `Último: ${Number(last.odometer).toLocaleString("pt-BR")}` : ""} value={form.odometer ?? ""} onChange={set("odometer")} /></label>}
@@ -274,7 +274,7 @@ function FuelingForm({ form, setForm, editing, saving, trucks, drivers, records,
     {warnings.length > 0 && <ul className="fueling-warnings" role="alert">
       {warnings.map((text) => <li key={text}>⚠ {text}</li>)}
     </ul>}
-    <p className="fueling-help">Digite litros e preço do litro: o total sai sozinho (ou digite o total da nota). A média só é calculada entre tanques completos; ARLA não entra na média. O lançamento gera uma despesa em Combustível.</p>
+    <p className="fueling-help">Digite o preço do litro e depois os litros: o total sai sozinho (ou digite o total da nota). A média só é calculada entre tanques completos; ARLA não entra na média. O lançamento gera uma despesa em Combustível.</p>
     <div className="editor-actions fueling-actions">
       {!editing && <button className="secondary-button" disabled={saving} type="button" onClick={(event) => onSubmit(event, true)}>SALVAR E LANÇAR OUTRO</button>}
       <button className="primary-button" disabled={saving} type="submit">{saving ? "Salvando…" : "SALVAR ABASTECIMENTO"}</button>
