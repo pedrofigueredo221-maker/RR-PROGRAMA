@@ -3,7 +3,7 @@
  *
  * Clique no título de uma coluna: 1º clique ordena crescente (▲), 2º decrescente (▼),
  * 3º volta à ordem original. Quando o usuário ordena por outra coluna (ex.: Motorista),
- * a DATA entra como segunda prioridade: linhas empatadas ficam em ordem cronológica.
+ * a DATA entra como segunda prioridade: linhas empatadas ficam do mais recente para o mais antigo.
  * Reconhece datas (dd/mm/aaaa), valores em R$, números,
  * percentuais e texto. Funciona também nas tabelas que forem criadas depois, sem
  * precisar alterar cada tela.
@@ -63,13 +63,13 @@ export function findDateColumn(headers) {
 
 /**
  * Compara duas linhas (arrays com o texto das células).
- * 1ª prioridade: coluna clicada. 2ª: data (crescente), se não for a própria coluna clicada.
+ * 1ª prioridade: coluna clicada. 2ª: data (mais recente primeiro), se não for a própria coluna clicada.
  */
 export function compareRows(a, b, column, direction, dateColumn = -1) {
   if (!direction) return 0;
   const primary = compareCells(a[column], b[column], direction);
   if (primary) return primary;
-  if (dateColumn >= 0 && dateColumn !== column) return compareCells(a[dateColumn], b[dateColumn], "asc");
+  if (dateColumn >= 0 && dateColumn !== column) return compareCells(a[dateColumn], b[dateColumn], "desc");
   return 0;
 }
 

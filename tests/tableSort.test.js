@@ -39,7 +39,7 @@ test("acha a coluna de data para a 2ª prioridade", () => {
   assert.equal(findDateColumn(["Nome", "Função"]), -1);
 });
 
-test("ordena pela coluna clicada e depois pela data", () => {
+test("ordena pela coluna clicada e depois pela data mais recente", () => {
   const rows = [
     ["08/12/2026", "Diego"],
     ["01/12/2026", "Samuel"],
@@ -49,9 +49,9 @@ test("ordena pela coluna clicada e depois pela data", () => {
   ];
   const byDriver = [...rows].sort((a, b) => compareRows(a, b, 1, "asc", 0));
   assert.deepEqual(byDriver.map((row) => row.join(" ")), [
-    "01/12/2026 Diego", "03/12/2026 Diego", "08/12/2026 Diego",
-    "15/11/2026 Samuel", "01/12/2026 Samuel",
+    "08/12/2026 Diego", "03/12/2026 Diego", "01/12/2026 Diego",
+    "01/12/2026 Samuel", "15/11/2026 Samuel",
   ]);
   const desc = [...rows].sort((a, b) => compareRows(a, b, 1, "desc", 0));
-  assert.deepEqual(desc.map((row) => row[0]), ["15/11/2026", "01/12/2026", "01/12/2026", "03/12/2026", "08/12/2026"]);
+  assert.deepEqual(desc.map((row) => row[0]), ["01/12/2026", "15/11/2026", "08/12/2026", "03/12/2026", "01/12/2026"]);
 });
