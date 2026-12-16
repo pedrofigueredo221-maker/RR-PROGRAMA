@@ -328,15 +328,20 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   };
   const allFreights = data.freights || [];
   const allExpenses = data.expenses || [];
-  const filteredFreights = allFreights.filter(
-    (row) =>
-      matchesRecordSearch(
-        row,
-        query,
-        ["customer", "driver", "truck", "origin", "destination", "notes", "id"],
-        [dateLabel(row.date), row.date, money(row.value)],
-      ) && inRange(row.date),
-  );
+  // Fretes sempre do mais recente para o mais antigo (mesma data: o lançado por último primeiro).
+  const filteredFreights = allFreights
+    .map((row, index) => ({ row, index }))
+    .filter(
+      ({ row }) =>
+        matchesRecordSearch(
+          row,
+          query,
+          ["customer", "driver", "truck", "origin", "destination", "notes", "id"],
+          [dateLabel(row.date), row.date, money(row.value)],
+        ) && inRange(row.date),
+    )
+    .sort((a, b) => String(b.row.date || "").localeCompare(String(a.row.date || "")) || b.index - a.index)
+    .map(({ row }) => row);
   const filteredExpenses = allExpenses.filter(
     (row) =>
       matchesRecordSearch(
