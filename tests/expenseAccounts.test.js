@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildExpenseInstallments, expenseOpen, expensePaid, expenseStatus, upcomingInstallments } from "../src/domain/expenseAccounts.js";
+import { buildExpenseInstallments, expenseOpen, expensePaid, expenseStatus } from "../src/domain/expenseAccounts.js";
 
 test("parcelas com vencimento no dia 31 não pulam mês", () => {
   const dues = buildExpenseInstallments(300, 3, "2027-01-31").map((item) => item.due);
@@ -39,20 +39,4 @@ test("total pago, em aberto e situação da despesa", () => {
 
 test("despesas antigas sem parcelas usam o campo paid", () => {
   assert.equal(expenseOpen({ value: 80, paid: 30 }), 50);
-});
-
-test("separa parcelas vencidas e as dos próximos 7 dias", () => {
-  const expenses = [
-    { id: "a", description: "Pneus", installments: [
-      { due: "2026-12-01", value: 100, paid: 0 },
-      { due: "2026-12-07", value: 100, paid: 0 },
-      { due: "2026-12-14", value: 100, paid: 0 },
-      { due: "2026-12-15", value: 100, paid: 0 },
-    ] },
-    { id: "b", description: "Seguro", installments: [{ due: "2026-12-03", value: 50, paid: 50 }] },
-  ];
-  const { overdue, upcoming } = upcomingInstallments(expenses, "2026-12-07");
-  assert.deepEqual(overdue.map((item) => [item.expenseId, item.number, item.due]), [["a", 1, "2026-12-01"]]);
-  assert.deepEqual(upcoming.map((item) => item.due), ["2026-12-07", "2026-12-14"]);
-  assert.equal(upcoming[0].total, 4);
 });

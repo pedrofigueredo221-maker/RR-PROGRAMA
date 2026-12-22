@@ -4,9 +4,9 @@ import "../styles/freight-table-standard.css";
 import "../styles/corporate-table-headings.css";
 import { useMemo, useState } from "react";
 import { freightCommission, freightDriverPayment, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
-import { money, dateLabel, todayISO } from "../lib/formatters.js";
+import { money, dateLabel } from "../lib/formatters.js";
 import { currentMonthRange, isWithinPeriod } from "../lib/dates.js";
-import { upcomingInstallments } from "../domain/expenseAccounts.js";
+import { consumptionAverage, isArla, sortFuelings } from "../domain/fuelings.js";
 import BalanceDetailDialog from "../components/BalanceDetailDialog.jsx";
 import "../styles/balanco-geral.css";
 
@@ -45,8 +45,15 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
       recent: [...selected].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 6),
     };
   }, [data, startDate, endDate]);
-  // Independe do período escolhido: sempre olha a partir de hoje.
-  const dueSoon = useMemo(() => upcomingInstallments(data.expenses, todayISO(), 7), [data.expenses]);
+  const recentFuelings = useMemo(() => {
+    const fuelings = Array.isArray(data.fuelings) ? data.fuelings : [];
+    return sortFuelings(fuelings.filter((item) => inRange(item.date)))
+      .reverse()
+      .slice(0, 6)
+      // A média usa o histórico inteiro do caminhão, não só o período escolhido.
+      .map((item) => ({ ...item, average: consumptionAverage(fuelings, item) }));
+  }, [data.fuelings, startDate, endDate]);
+  const nameOf = (list, id) => (list || []).find((item) => String(item.id) === String(id))?.name || "—";
   return (
     <>
       <section className="welcome-panel">
@@ -121,54 +128,6 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
           <StatCard label="Pagamento dos motoristas" value={money(summary.drivers)} tone="attention" />
         </button>
       </div>
-      {(dueSoon.overdue.length > 0 || dueSoon.upcoming.length > 0) && (
-        <section className="panel balance-due-panel" aria-label="Vencimentos de despesas">
-          <div className="panel-heading">
-            <div>
-              <h3>VENCIMENTOS DE DESPESAS</h3>
-              <p>Parcelas em aberto vencidas e as que vencem nos próximos 7 dias.</p>
-            </div>
-          </div>
-          <div className="balance-due-groups">
-            {[
-              ["Vencidas", dueSoon.overdue, "overdue"],
-              ["Próximos 7 dias", dueSoon.upcoming, "upcoming"],
-            ].map(([label, rows, tone]) => (
-              <div key={tone} className={`balance-due-group balance-due-${tone}`}>
-                <h4>
-                  {label}{" "}
-                  <span>
-                    ({rows.length} · {money(rows.reduce((sum, row) => sum + row.open, 0))})
-                  </span>
-                </h4>
-                {rows.length === 0 ? (
-                  <p className="muted">Nenhuma parcela.</p>
-                ) : (
-                  <ul>
-                    {rows.slice(0, 8).map((row) => (
-                      <li key={`${row.expenseId}-${row.number}`}>
-                        <button
-                          type="button"
-                          title="Clique para abrir a despesa"
-                          onClick={() => onOpenRecord?.("expenses", row.expenseId)}
-                        >
-                          <span className="balance-due-date">{dateLabel(row.due)}</span>
-                          <span className="balance-due-name">
-                            {row.description}
-                            {row.total > 1 ? ` — parcela ${row.number}/${row.total}` : ""}
-                          </span>
-                          <strong className="numeric">{money(row.open)}</strong>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {rows.length > 8 && <p className="muted">E mais {rows.length - 8} parcela(s) em Despesas.</p>}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
       <section className="panel">
         <div className="panel-heading">
           <div>
@@ -212,6 +171,57 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
                     <td className="numeric">{money(freightOperatingCosts(f))}</td>
                     <td className="numeric">{money(freightCommission(f))}</td>
                     <td className="numeric">{money(freightProfit(f))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <h3>ÚLTIMOS ABASTECIMENTOS</h3>
+          </div>
+        </div>
+        {recentFuelings.length === 0 ? (
+          <div className="empty-state">
+            <strong>Nenhum abastecimento encontrado</strong>
+            <p>Os abastecimentos lançados no período aparecerão aqui.</p>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="balance-fueling-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Caminhão</th>
+                  <th>Motorista</th>
+                  <th>Posto</th>
+                  <th>Litros</th>
+                  <th>Valor</th>
+                  <th>Média</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentFuelings.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="balance-data-row"
+                    title="Clique para abrir o abastecimento"
+                    onClick={() => onOpenRecord?.("fuelings", item.id)}
+                  >
+                    <td>{dateLabel(item.date)}</td>
+                    <td>{nameOf(data.trucks, item.truckId)}</td>
+                    <td>{nameOf(data.employees, item.driverId)}</td>
+                    <td>{item.station || item.location || "—"}</td>
+                    <td className="numeric">
+                      {Number(item.liters || 0).toLocaleString("pt-BR")} L{isArla(item) ? " (ARLA)" : ""}
+                    </td>
+                    <td className="numeric">{money(item.amount)}</td>
+                    <td className="numeric">
+                      {item.average === null ? "—" : `${item.average.toFixed(2).replace(".", ",")} km/l`}
+                    </td>
                   </tr>
                 ))}
               </tbody>
