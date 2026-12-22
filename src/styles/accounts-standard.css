@@ -1,4 +1,4 @@
-/* Contas a pagar e receber: apresentação corporativa consistente, sem pílulas. */
+/* Despesas: apresentação corporativa consistente, sem pílulas. */
 .rr-accounts .rr-account-status {
   font-weight:700;
   text-align:center;
@@ -82,15 +82,9 @@
 }
 @media(max-width:700px){.rr-accounts .rr-account-filter-bar{justify-content:stretch}.rr-accounts .rr-account-filter-bar label{flex:1;min-width:130px}}
 
-/* Contas a Receber: 40px acima e abaixo do título da tabela manual. */
-.rr-manual-receivables-heading {
-  margin-top: 40px;
-  margin-bottom: 40px;
-}
-
 
 /* Situação financeira: cor em toda a célula, sem pílulas, botões ou bordas arredondadas.
-   Mantém tipografia e divisórias já existentes nas tabelas de pagar/receber. */
+   Mantém tipografia e divisórias já existentes na tabela de despesas. */
 .content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-pendente,
 .content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-pendente,
 .content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-em-aberto,

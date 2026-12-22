@@ -60,19 +60,13 @@ export default function Relatorios({ data, onRefresh, loading }) {
           hint={`${monthFreights.length} frete(s)`}
         />
         <StatCard
-          label="Recebido de clientes"
-          value={money(monthFreights.reduce((s, f) => s + Number(f.received || 0), 0))}
-          hint="Recebimentos dos fretes do período"
-          tone="positive"
-        />
-        <StatCard
           label="Despesas pagas no período"
           value={money(expensePaymentsInMonth)}
           hint="Pagamentos registrados no período"
           tone="negative"
         />
         <StatCard
-          label="Contas a pagar em aberto"
+          label="Despesas em aberto"
           value={money(periodExpenses.reduce((s, e) => s + expensesOpen(e), 0))}
           hint="Saldo das parcelas pendentes"
           tone="attention"

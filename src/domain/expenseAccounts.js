@@ -3,7 +3,7 @@ import { addMonthsClamped, localISODate } from "../lib/dates.js";
 
 /**
  * Regras das despesas parceladas, antes espalhadas por EditablePage,
- * Despesas, ContasAPagar e Balanço Geral.
+ * Despesas e Balanço Geral.
  */
 const positive = (value) => Math.max(0, Number(value) || 0);
 

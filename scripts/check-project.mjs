@@ -63,8 +63,8 @@ if (!freightForm.includes("freightCost(calculationInput)")) failures.push("O res
 // Regressões de modularização: componentes consolidados não devem voltar a ser importados.
 // Os arquivos legados ainda existentes podem ser removidos depois da validação do CI.
 const dashboard = read("src/screens/PainelInicial.jsx");
-if (editablePage.includes('from "./screens/ContasAPagar.jsx"')) failures.push("Contas a pagar deve reutilizar Despesas diretamente, sem wrapper intermediário.");
-if (!editablePage.includes('if (page === "payments") return <Despesas controller={controller} />;')) failures.push("A tela de contas a pagar deve preservar o controlador de Despesas.");
+// Contas a pagar e Contas a receber foram retiradas do programa: não devem voltar ao menu por engano.
+if (/id: "(payments|receivables)"/.test(navigation)) failures.push("Contas a pagar/receber foram retiradas do menu e não devem voltar.");
 if (dashboard.includes('from "../components/StatCard.jsx"')) failures.push("O cartão exclusivo do painel deve permanecer junto ao PainelInicial.");
 if (!dashboard.includes("function StatCard(")) failures.push("O cartão do painel deve preservar sua implementação local.");
 

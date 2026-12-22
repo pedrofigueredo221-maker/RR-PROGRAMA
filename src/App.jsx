@@ -12,8 +12,6 @@ const iconPaths = {
   truck: <><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="18" cy="18" r="2" /></>,
   fuel: <><path d="M4 4h9v17H4zM6 8h5M13 7h3l3 4v7a2 2 0 0 1-4 0v-4" /></>,
   tool: <><path d="M14 6a5 5 0 0 0-6 6l-5 5a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z" /></>,
-  "arrow-down": <><path d="M4 5h16M4 11h16M4 17h10M17 14v7m-3-3 3 3 3-3" /></>,
-  "arrow-up": <><path d="M4 5h16M4 11h16M4 17h10M17 21v-7m-3 3 3-3 3 3" /></>,
   chart: <><path d="M4 20V4M4 20h16M8 16v-5M13 16V7M18 16V4" /></>,
   users: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5" /></>
 };
@@ -25,8 +23,6 @@ const screenComponents = {
   freights: EditablePage,
   fuelings: Abastecimentos,
   expenses: EditablePage,
-  receivables: EditablePage,
-  payments: EditablePage,
   reports: Relatorios,
   cadastros: EditablePage
 };

@@ -2,7 +2,6 @@ import { useState } from "react";
 import FormDialog from "../components/FormDialog.jsx";
 import AddRecordButton from "../components/AddRecordButton.jsx";
 import AccountActions from "../components/AccountActions.jsx";
-import ContasAPagar from "./ContasAPagar.jsx";
 import ExpenseForm from "../components/ExpenseForm.jsx";
 import {
   expenseListStatus,
@@ -24,13 +23,6 @@ const CLOSED_MESSAGE = "CONTA FECHADA — Não é possível alterar.";
 const isInteractive = (event) => event.target.closest("button, a, input, select, textarea, [role=button]");
 
 export default function Despesas({ controller }) {
-  // Mantém o controlador e a rota Despesas exigidos pela auditoria estrutural.
-  // A experiência financeira unificada é exibida somente na página de pagamentos.
-  if (controller.page === "payments") return <ContasAPagar controller={controller} />;
-  return <DespesasEManutencao controller={controller} />;
-}
-
-function DespesasEManutencao({ controller }) {
   const {
     data, readOnly, loading, saving, form, setForm, editingId, startCreate, startEdit, saveExpense,
     showError, toolbar, filteredExpenses, dateLabel, money, Field, remove, payment, setPayment,
