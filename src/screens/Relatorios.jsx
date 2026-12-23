@@ -7,13 +7,20 @@ import { withoutFuelings } from "../domain/expenseAccounts.js";
 import { money, dateLabel } from "../lib/formatters.js";
 import { currentMonthRange } from "../lib/dates.js";
 import { DataTable } from "../components/DataTable.jsx";
+import FieldFilters from "../components/FieldFilters.jsx";
+import { matchesFilters } from "../lib/recordFilters.js";
+import { reportFilters } from "../domain/screenFilters.js";
 import StatCard from "../components/StatCard.jsx";
 
 export default function Relatorios({ data, onRefresh, loading }) {
   const [startDate, setStartDate] = useState(() => currentMonthRange().start);
   const [endDate, setEndDate] = useState(() => currentMonthRange().end);
+  const [filters, setFilters] = useState({});
+  const fields = useMemo(() => reportFilters(data), [data]);
   const inRange = (date) => {
     const day = String(date || "").slice(0, 10);
+    // Uma data específica vale no lugar do período.
+    if (filters.date) return day === filters.date;
     return (
       Boolean(day) &&
       (!startDate || day >= startDate) &&
@@ -22,10 +29,11 @@ export default function Relatorios({ data, onRefresh, loading }) {
     );
   };
   const monthFreights = useMemo(
-    () => (data.freights || []).filter((f) => inRange(f.date)),
-    [data.freights, startDate, endDate],
+    () => (data.freights || []).filter((f) => inRange(f.date) && matchesFilters(f, fields.freights, filters)),
+    [data.freights, startDate, endDate, fields, filters],
   );
-  const expenses = withoutFuelings(data.expenses);
+  // A data já é conferida por inRange: no caso das despesas pagas, vale o dia do pagamento.
+  const expenses = withoutFuelings(data.expenses).filter((e) => matchesFilters(e, fields.expenses, { ...filters, date: "" }));
   const periodExpenses = expenses.filter((expense) => inRange(expense.created));
   const expensesPaid = (expense) => (expense.installments || []).reduce((sum, item) => sum + Number(item.paid || 0), 0);
   const expensesOpen = (expense) => Math.max(0, Number(expense.value || 0) - expensesPaid(expense));
@@ -42,7 +50,9 @@ export default function Relatorios({ data, onRefresh, loading }) {
         <div>
           <p className="eyebrow">RELATÓRIOS GERENCIAIS</p>
           <h2>
-            Resumo de {startDate ? dateLabel(startDate) : "—"} - {endDate ? dateLabel(endDate) : "—"}
+            {filters.date
+              ? `Resumo do dia ${dateLabel(filters.date)}`
+              : `Resumo de ${startDate ? dateLabel(startDate) : "—"} - ${endDate ? dateLabel(endDate) : "—"}`}
           </h2>
           <p>Indicadores calculados a partir dos dados já registrados.</p>
         </div>
@@ -55,6 +65,10 @@ export default function Relatorios({ data, onRefresh, loading }) {
           />
         </div>
       </div>
+      <FieldFilters fields={fields.all} values={filters} onChange={setFilters}>
+        {(filters.driver || filters.origin || filters.destination) && " · motorista, origem e destino filtram só as viagens"}
+        {(filters.category || filters.supplier) && " · categoria e fornecedor filtram só as despesas"}
+      </FieldFilters>
       <div className="stats-grid">
         <StatCard
           label="Faturamento"

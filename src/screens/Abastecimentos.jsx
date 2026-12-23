@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { matchesRecordSearch } from "../lib/recordSearch.js";
 import AddRecordButton from "../components/AddRecordButton.jsx";
+import FieldFilters from "../components/FieldFilters.jsx";
 import FormDialog from "../components/FormDialog.jsx";
 import MunicipalityField from "../components/MunicipalityField.jsx";
 import PeriodRangeFilter from "../components/PeriodRangeFilter.jsx";
 import RefreshButton from "../components/RefreshButton.jsx";
+import { matchesFilters } from "../lib/recordFilters.js";
+import { fuelingFilters } from "../domain/screenFilters.js";
 import { money, dateLabel, todayISO } from "../lib/formatters.js";
 import {
   FUEL_TYPES,
@@ -37,21 +40,23 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
   const [formVersion, setFormVersion] = useState(version);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [filters, setFilters] = useState({ query: "", truckId: "", start: "", end: "" });
+  const [filters, setFilters] = useState({ query: "", start: "", end: "" });
+  const [fieldValues, setFieldValues] = useState({});
   const setFilter = (key) => (value) => setFilters((old) => ({ ...old, [key]: value }));
 
   const trucks = data.trucks || [];
   const drivers = (data.employees || []).filter((person) => /motorista/i.test(String(person.role || person.function || "")));
   const records = data.fuelings || [];
 
+  const fields = useMemo(() => fuelingFilters(data), [data]);
   const filtered = useMemo(() => sortFuelings(records.filter((item) =>
-    (!filters.truckId || String(item.truckId) === filters.truckId)
-    && (!filters.start || item.date >= filters.start)
-    && (!filters.end || item.date <= filters.end)
+    matchesFilters(item, fields, fieldValues)
+    // Uma data específica vale no lugar do período.
+    && (fieldValues.date || ((!filters.start || item.date >= filters.start) && (!filters.end || item.date <= filters.end)))
     && matchesRecordSearch(item, filters.query, ["location", "station", "notes"], [
       drivers.find((driver) => sameId(driver.id, item.driverId))?.name,
       findTruck(trucks, item.truckId)?.name,
-    ]))).reverse(), [records, filters, trucks, drivers]);
+    ]))).reverse(), [records, filters, fields, fieldValues, trucks, drivers]);
   const previewAverage = useMemo(() => previewConsumption(records, form, editing), [form, editing, records]);
   const warnings = useMemo(() => fuelingWarnings(records, form, editing, todayISO()), [form, editing, records]);
   const diesel = filtered.filter((item) => !isArla(item));
@@ -145,13 +150,10 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
     <div className="fueling-filter-panel">
       <div className="page-filters fueling-filters">
         <input aria-label="Buscar registros" placeholder="Buscar registros" value={filters.query} onChange={(e) => setFilter("query")(e.target.value)} />
-        <select aria-label="Filtrar caminhão" value={filters.truckId} onChange={(e) => setFilter("truckId")(e.target.value)}>
-          <option value="">Todos os caminhões</option>
-          {trucks.map((truck) => <option key={truck.id} value={String(truck.id)}>{truck.name}</option>)}
-        </select>
         <PeriodRangeFilter startDate={filters.start} endDate={filters.end} onStartDateChange={setFilter("start")} onEndDateChange={setFilter("end")} />
-        <button type="button" className="secondary-button" onClick={() => setFilters({ query: "", truckId: "", start: "", end: "" })}>Limpar filtros</button>
+        <button type="button" className="secondary-button" onClick={() => { setFilters({ query: "", start: "", end: "" }); setFieldValues({}); }}>Limpar filtros</button>
       </div>
+      <FieldFilters fields={fields} rows={records} values={fieldValues} onChange={setFieldValues} />
     </div>
 
     <div className="fueling-summary">

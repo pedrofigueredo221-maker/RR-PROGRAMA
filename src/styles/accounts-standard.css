@@ -38,31 +38,6 @@
   border-radius:5px;
 }
 
-/* Filtros financeiros: alinhamento corporativo e botões centralizados. */
-.rr-accounts .rr-account-filter-bar {
-  display:flex;
-  align-items:end;
-  justify-content:flex-end;
-  gap:16px;
-  flex-wrap:wrap;
-  margin:12px 0 18px;
-}
-.rr-accounts .rr-account-filter-bar label {
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-  font-size:13px;
-  font-weight:700;
-  color:#232b30;
-}
-.rr-accounts .rr-account-filter-bar select {
-  min-width:170px;
-  padding:9px 12px;
-  border:1px solid #c6cdd1;
-  border-radius:6px;
-  background:#fff;
-  color:#182026;
-}
 .rr-accounts td:has(.rr-account-actions) {
   text-align:center;
   vertical-align:middle;
@@ -80,7 +55,7 @@
   font-size:12px;
   text-decoration:underline;
 }
-@media(max-width:700px){.rr-accounts .rr-account-filter-bar{justify-content:stretch}.rr-accounts .rr-account-filter-bar label{flex:1;min-width:130px}}
+
 
 
 /* Situação financeira: cor em toda a célula, sem pílulas, botões ou bordas arredondadas.

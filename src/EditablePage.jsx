@@ -7,6 +7,9 @@ import { money as formatMoney, dateLabel, todayISO as today } from "./lib/format
 import { currentMonthRange, isWithinPeriod } from "./lib/dates.js";
 import { buildExpenseInstallments, withoutFuelings } from "./domain/expenseAccounts.js";
 import { DRAFT_TOP_FIELDS, freightContradiction, freightMinimumMissing, freightSaveMode } from "./domain/freightValidation.js";
+import { categoryFilters, employeeFilters, expenseFilters, freightFilters, truckFilters } from "./domain/screenFilters.js";
+import { matchesFilters } from "./lib/recordFilters.js";
+import FieldFilters from "./components/FieldFilters.jsx";
 import { syncTrucksLastKm } from "./domain/freightStages.js";
 import Fretes from "./screens/Fretes.jsx";
 import Despesas from "./screens/Despesas.jsx";
@@ -193,6 +196,11 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   const inRange = (date) => isWithinPeriod(date, startDate, endDate);
   const [tab, setTab] = useState("employees");
   const [payment, setPayment] = useState(null);
+  // Filtros por campo, guardados separadamente para cada tabela (viagens, despesas e abas de Cadastros).
+  const [fieldFilters, setFieldFilters] = useState({});
+  const filterScope = page === "cadastros" ? tab : page;
+  const filterValues = fieldFilters[filterScope] || {};
+  const setFilterValues = (next) => setFieldFilters((old) => ({ ...old, [filterScope]: next }));
   // Ao navegar entre telas, retornar sempre à consulta, sem formulário herdado.
   useEffect(() => {
     setForm(null);
@@ -262,6 +270,7 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     setQuery("");
     setStartDate("");
     setEndDate("");
+    setFilterValues({});
     if (!readOnly) startEdit(kind, record);
     // O requestId muda apenas em uma nova navegação solicitada pelo usuário.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -319,6 +328,18 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   };
   const allFreights = data.freights || [];
   const allExpenses = data.expenses || [];
+  const categories = data.categories?.length ? data.categories : defaultCategories;
+  const categoryRows = categories.map((name) => ({ id: name, name }));
+  const [filterFields, filterRows] = {
+    freights: () => [freightFilters(data), allFreights],
+    expenses: () => [expenseFilters(data), withoutFuelings(allExpenses)],
+    employees: () => [employeeFilters(data), data.employees || []],
+    trucks: () => [truckFilters(data), data.trucks || []],
+    categories: () => [categoryFilters(data), categoryRows],
+  }[filterScope]?.() || [[], []];
+  const passesFilters = (row) => matchesFilters(row, filterFields, filterValues);
+  // Uma data específica vale no lugar do período.
+  const inPeriod = (...dates) => Boolean(filterValues.date) || dates.some(inRange);
   // Fretes sempre do mais recente para o mais antigo (mesma data: o lançado por último primeiro).
   const filteredFreights = allFreights
     .map((row, index) => ({ row, index }))
@@ -329,7 +350,7 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
           query,
           ["customer", "driver", "truck", "origin", "destination", "notes", "id"],
           [dateLabel(row.date), row.date, money(row.value)],
-        ) && inRange(row.date),
+        ) && inPeriod(row.date) && passesFilters(row),
     )
     .sort((a, b) => String(b.row.date || "").localeCompare(String(a.row.date || "")) || b.index - a.index)
     .map(({ row }) => row);
@@ -341,9 +362,9 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
         ["title", "description", "category", "truck", "supplier", "notes"],
         [money(row.value)],
       ) &&
-      (inRange(row.created) || (row.installments || []).some((i) => inRange(i.due))),
+      inPeriod(row.created, ...(row.installments || []).map((i) => i.due)) &&
+      passesFilters(row),
   );
-  const categories = data.categories?.length ? data.categories : defaultCategories;
   const employees = (data.employees || []).filter((row) => matchesRecordSearch(row, query, ["name", "role", "phone"]));
   const trucks = (data.trucks || []).filter((row) => matchesRecordSearch(row, query, ["name", "plate"]));
 
@@ -436,6 +457,7 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   };
 
   const toolbar = (
+    <>
     <div className="page-filters">
       <input
         aria-label="Buscar registros"
@@ -443,18 +465,21 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <PeriodRangeFilter
-        startDate={startDate}
-        endDate={endDate}
-        onStartDateChange={setStartDate}
-        onEndDateChange={setEndDate}
-      />
+      {page !== "cadastros" && (
+        <PeriodRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={setStartDate}
+          onEndDateChange={setEndDate}
+        />
+      )}
       <button
         className="secondary-button"
         onClick={() => {
           setQuery("");
           setStartDate("");
           setEndDate("");
+          setFilterValues({});
         }}
         type="button"
       >
@@ -462,6 +487,8 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       </button>
       <RefreshButton onRefresh={onRefresh} loading={loading} />
     </div>
+    <FieldFilters fields={filterFields} rows={filterRows} values={filterValues} onChange={setFilterValues} />
+    </>
   );
   const showError = error && (
     <div className="error-banner" role="alert">
@@ -501,6 +528,8 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     commit,
     setError,
     categories,
+    categoryRows,
+    passesFilters,
     employees,
     trucks,
     tab,

@@ -8,6 +8,9 @@ import { withoutFuelings } from "../domain/expenseAccounts.js";
 import { money, dateLabel } from "../lib/formatters.js";
 import { currentMonthRange, isWithinPeriod } from "../lib/dates.js";
 import { consumptionAverage, isArla, sortFuelings } from "../domain/fuelings.js";
+import FieldFilters from "../components/FieldFilters.jsx";
+import { activeFilters, matchesFilters } from "../lib/recordFilters.js";
+import { balanceFilters } from "../domain/screenFilters.js";
 import BalanceDetailDialog from "../components/BalanceDetailDialog.jsx";
 import "../styles/balanco-geral.css";
 
@@ -21,9 +24,20 @@ function StatCard({ label, value, hint, tone = "" }) {
   );
 }
 
-export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }) {
-  const [startDate, setStartDate] = useState(() => currentMonthRange().start);
-  const [endDate, setEndDate] = useState(() => currentMonthRange().end);
+export default function PainelInicial({ data: allData, onRefresh, loading, onOpenRecord }) {
+  const [periodStart, setStartDate] = useState(() => currentMonthRange().start);
+  const [periodEnd, setEndDate] = useState(() => currentMonthRange().end);
+  const [filters, setFilters] = useState({});
+  const fields = useMemo(() => balanceFilters(allData), [allData]);
+  const filtering = activeFilters(fields, filters).length > 0;
+  // Uma data específica vale no lugar do período.
+  const startDate = filters.date || periodStart;
+  const endDate = filters.date || periodEnd;
+  // Cards, tabelas e detalhamento usam os mesmos registros já filtrados.
+  const data = useMemo(() => {
+    const keep = (list) => (Array.isArray(list) ? list : []).filter((row) => matchesFilters(row, fields, filters));
+    return { ...allData, freights: keep(allData.freights), expenses: keep(withoutFuelings(allData.expenses)), fuelings: keep(allData.fuelings) };
+  }, [allData, fields, filters]);
   const validRange = Boolean(startDate && endDate && startDate <= endDate);
   const inRange = (date) => validRange && isWithinPeriod(date, startDate, endDate);
   const [detail, setDetail] = useState(null);
@@ -43,17 +57,17 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
       costs: selected.reduce((sum, f) => sum + freightOperatingCosts(f), 0),
       // Comissão + bônus de todos os motoristas no período.
       drivers: selected.reduce((sum, f) => sum + freightDriverPayment(f), 0),
-      recent: [...selected].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 6),
+      recent: [...selected].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, filtering ? undefined : 6),
     };
-  }, [data, startDate, endDate]);
+  }, [data, startDate, endDate, filtering]);
   const recentFuelings = useMemo(() => {
-    const fuelings = Array.isArray(data.fuelings) ? data.fuelings : [];
-    return sortFuelings(fuelings.filter((item) => inRange(item.date)))
+    const history = Array.isArray(allData.fuelings) ? allData.fuelings : [];
+    return sortFuelings(data.fuelings.filter((item) => inRange(item.date)))
       .reverse()
-      .slice(0, 6)
+      .slice(0, filtering ? undefined : 6)
       // A média usa o histórico inteiro do caminhão, não só o período escolhido.
-      .map((item) => ({ ...item, average: consumptionAverage(fuelings, item) }));
-  }, [data.fuelings, startDate, endDate]);
+      .map((item) => ({ ...item, average: consumptionAverage(history, item) }));
+  }, [allData.fuelings, data.fuelings, startDate, endDate, filtering]);
   const nameOf = (list, id) => (list || []).find((item) => String(item.id) === String(id))?.name || "—";
   return (
     <>
@@ -69,8 +83,8 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
                 <input
                   aria-label="Início do período"
                   type="date"
-                  value={startDate}
-                  max={endDate || undefined}
+                  value={periodStart}
+                  max={periodEnd || undefined}
                   onChange={(e) => setStartDate(e.target.value)}
                 />
               </span>
@@ -81,8 +95,8 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
                 <input
                   aria-label="Final do período"
                   type="date"
-                  value={endDate}
-                  min={startDate || undefined}
+                  value={periodEnd}
+                  min={periodStart || undefined}
                   onChange={(e) => setEndDate(e.target.value)}
                 />
               </span>
@@ -95,6 +109,9 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
           )}
         </div>
       </section>
+      <FieldFilters fields={fields} values={filters} onChange={setFilters}>
+        {(filters.driver || filters.city) && " · com motorista ou cidade, o lucro conta só as viagens, sem as despesas gerais"}
+      </FieldFilters>
       <div className="stats-grid">
         <button
           type="button"
@@ -132,14 +149,14 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h3>ÚLTIMAS VIAGENS</h3>
+            <h3>{filtering ? `VIAGENS FILTRADAS (${summary.recent.length})` : "ÚLTIMAS VIAGENS"}</h3>
           </div>
           <RefreshButton onRefresh={onRefresh} loading={loading} />
         </div>
         {summary.recent.length === 0 ? (
           <div className="empty-state">
             <strong>Nenhum frete encontrado</strong>
-            <p>Os fretes cadastrados no Supabase aparecerão aqui.</p>
+            <p>{filtering ? "Nenhuma viagem atende aos filtros escolhidos." : "Os fretes cadastrados no Supabase aparecerão aqui."}</p>
           </div>
         ) : (
           <div className="table-scroll">
@@ -182,13 +199,13 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h3>ÚLTIMOS ABASTECIMENTOS</h3>
+            <h3>{filtering ? `ABASTECIMENTOS FILTRADOS (${recentFuelings.length})` : "ÚLTIMOS ABASTECIMENTOS"}</h3>
           </div>
         </div>
         {recentFuelings.length === 0 ? (
           <div className="empty-state">
             <strong>Nenhum abastecimento encontrado</strong>
-            <p>Os abastecimentos lançados no período aparecerão aqui.</p>
+            <p>{filtering ? "Nenhum abastecimento atende aos filtros escolhidos." : "Os abastecimentos lançados no período aparecerão aqui."}</p>
           </div>
         ) : (
           <div className="table-scroll">
