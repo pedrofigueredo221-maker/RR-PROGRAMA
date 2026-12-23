@@ -4,9 +4,6 @@ import {
   expenseListStatus, firstOpenInstallmentIndex, hasExpensePayments, installmentStatus, registerInstallmentPayment, statusClass,
 } from "../src/domain/expenseAccounts.js";
 import {
-  applyFreightAccountEdit, freightFilterStatus, manualFilterStatus, manualReceivableBalance, manualReceivableStatus, syncDueCreditReceipts,
-} from "../src/domain/receivableAccounts.js";
-import {
   buildFuelingEntry, buildFuelingExpense, consumptionAverage, fuelingFormError, previewConsumption,
 } from "../src/domain/fuelings.js";
 
@@ -39,39 +36,6 @@ test("pagamento na parcela soma em centavos e guarda o histórico", () => {
   assert.equal(twice.installments[1].paid, 66.7);
   assert.equal(twice.installments[1].payments.length, 2);
   assert.equal(expense.installments[1].paid, 0, "não altera a despesa original");
-});
-
-/* ---------- Contas a receber ---------- */
-test("saldo e situação das contas manuais", () => {
-  const item = { value: 800, interest: 50, received: 300 };
-  assert.equal(manualReceivableBalance(item), 550);
-  assert.equal(manualReceivableStatus(item), "Parcial");
-  assert.equal(manualReceivableStatus({ value: 500, received: 500 }), "Recebida");
-  assert.equal(manualFilterStatus({ value: 500, received: 500 }), "Fechada");
-  assert.equal(freightFilterStatus({ value: 1000, received: 0 }), "Pendente");
-});
-
-test("parcelas de crédito vencidas viram recebimento; nada muda se não houver", () => {
-  const data = {
-    receivables: [{ id: "m", value: 1200, paymentMethod: "Crédito", receipts: [], received: 0,
-      creditInstallments: [{ id: "c1", due: "2026-12-04", amount: 600 }, { id: "c2", due: "2027-01-04", amount: 600 }] }],
-    freights: [{ id: "f", value: 2000, received: 0, receipts: [], receivablePaymentMethod: "Crédito",
-      receivableCreditInstallments: [{ id: "k1", due: "2026-12-05", amount: 1000 }, { id: "k2", due: "2027-01-05", amount: 1000 }] }],
-  };
-  const changes = syncDueCreditReceipts(data, "2026-12-07");
-  assert.equal(changes.receivables[0].received, 600);
-  assert.equal(changes.freights[0].received, 1000);
-  assert.equal(syncDueCreditReceipts({ receivables: [], freights: [] }, "2026-12-07"), null);
-});
-
-test("edição do recebível do frete soma só os recebimentos novos", () => {
-  const freights = [{ id: "f", value: 1000, received: 200, receipts: [{ id: "r1", amount: 200 }] }];
-  const record = { title: "Frete X", description: "obs", due: "2026-12-20", paymentMethod: "PIX", creditInstallments: [], installmentPrincipal: null,
-    receipts: [{ id: "r1", amount: 200 }, { id: "r2", amount: 300 }] };
-  const [updated] = applyFreightAccountEdit(freights, "f", record);
-  assert.equal(updated.received, 500);
-  assert.equal(updated.receivableTitle, "Frete X");
-  assert.throws(() => applyFreightAccountEdit(freights, "x", record), /Frete não encontrado/);
 });
 
 /* ---------- Abastecimentos ---------- */

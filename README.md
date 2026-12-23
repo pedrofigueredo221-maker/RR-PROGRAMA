@@ -21,7 +21,7 @@ Aplicação web de gestão da R&R Figueredo Transportes, desenvolvida em React, 
 
 ## Visão geral
 
-O sistema centraliza o acompanhamento gerencial de fretes, faturamento, lucro estimado, despesas, contas a receber, contas a pagar, cadastros de funcionários e caminhões e relatórios. Não deve ser considerado um sistema contábil/fiscal oficial sem validação específica.
+O sistema centraliza o acompanhamento gerencial de fretes, faturamento, lucro estimado, despesas, cadastros de funcionários e caminhões e relatórios. Não deve ser considerado um sistema contábil/fiscal oficial sem validação específica.
 
 A interface atual é React. A página principal e a página de recuperação de senha são duas entradas da mesma aplicação, não implementações independentes.
 
@@ -115,9 +115,9 @@ A listagem destaca os caminhos principais; arquivos internos podem ser adicionad
 
 ## Funcionalidades e arquitetura
 
-O sistema cobre painel gerencial, fretes, despesas, recebimentos, pagamentos, cadastro de funcionários e caminhões e relatórios/consultas. A prévia financeira do frete depende das funções de domínio e pode considerar comissão, bônus, pedágio, combustível real e demais custos definidos pelo código.
+O sistema cobre painel gerencial, fretes, abastecimentos, despesas (com pagamento por parcela), cadastro de funcionários e caminhões e relatórios/consultas. A prévia financeira do frete depende das funções de domínio e pode considerar comissão, bônus, pedágio, combustível real e demais custos definidos pelo código.
 
-Contas a pagar e despesas possuem fluxos relacionados; revise essa integração antes de alterar componentes. A disponibilidade de escrita pode variar por tela e permissão. A interface não deve ser usada como única barreira de segurança.
+As telas Contas a pagar e Contas a receber foram retiradas: o programa acompanha o giro da empresa pelas viagens. Os recebimentos e contas antigos continuam guardados em `app_state` (`receivables` e os campos `received`/`receipts` dos fretes), sem tela própria. A disponibilidade de escrita pode variar por tela e permissão. A interface não deve ser usada como única barreira de segurança.
 
 A aplicação usa atualmente o registro compartilhado `public.app_state`, um documento JSON com controle otimista de versão. Isso ajuda a detectar gravações concorrentes, mas não constitui modo offline completo nem substitui um banco normalizado por registro.
 
@@ -186,7 +186,7 @@ O workflow `.github/workflows/react-build.yml` verifica a estrutura, os testes e
 ### Roteiro manual
 
 1. Entrar, sair e atualizar a página; confirmar que o login não é ignorado indevidamente.
-2. Conferir painel, faturamento, lucro estimado, recebíveis e contas a pagar.
+2. Conferir painel, faturamento, lucro estimado e despesas.
 3. Criar, editar e excluir um frete de teste; conferir a prévia financeira.
 4. Conferir comissões, descontos, pedágio, combustível estimado/real, bônus e outros custos.
 5. Criar despesas à vista e parceladas; registrar pagamentos parciais e totais.

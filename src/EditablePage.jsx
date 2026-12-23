@@ -10,7 +10,6 @@ import { DRAFT_TOP_FIELDS, freightContradiction, freightMinimumMissing, freightS
 import { syncTrucksLastKm } from "./domain/freightStages.js";
 import Fretes from "./screens/Fretes.jsx";
 import Despesas from "./screens/Despesas.jsx";
-import ContasAReceber from "./screens/ContasAReceber.jsx";
 import Cadastros from "./screens/Cadastros.jsx";
 
 const uid = () =>
@@ -369,7 +368,7 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     const incomplete = mode === "incomplete";
     const freightValue = number(form.value);
     // Adiantamento e saldo restante não são mais lançados no frete.
-    // Recebimentos já existentes continuam preservados (Contas a Receber).
+    // Recebimentos já existentes continuam preservados no registro.
     const receivedAtTrip = original ? number(original.received) : 0;
     if (receivedAtTrip > freightValue + 0.009) {
       setError("O valor do frete não pode ficar abaixo do total já recebido.");
@@ -524,8 +523,6 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   };
   if (page === "freights") return <Fretes controller={controller} />;
   if (page === "expenses") return <Despesas controller={controller} />;
-  if (page === "payments") return <Despesas controller={controller} />;
-  if (page === "receivables") return <ContasAReceber controller={controller} />;
   if (page === "cadastros") return <Cadastros controller={controller} />;
   return (
     <section className="panel">
