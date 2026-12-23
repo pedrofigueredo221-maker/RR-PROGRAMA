@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildReport, fortnightOf, reportMonths, reportPeriod, shiftFortnight, variation } from "../src/domain/reports.js";
+import { buildReport, fortnightOf, monthlyCostPerKm, reportMonths, reportPeriod, shiftFortnight, variation } from "../src/domain/reports.js";
 
 test("quinzenas: 1 a 15 e 16 ao último dia, inclusive fevereiro e virada de ano", () => {
   assert.deepEqual(fortnightOf("2026-12-15"), { month: "2026-12", half: 1 });
@@ -61,4 +61,23 @@ test("meses disponíveis e variação", () => {
   assert.deepEqual(reportMonths({ freights: [{ date: "2026-10-03" }] }, "2026-12-23"), ["2026-12", "2026-11", "2026-10"]);
   assert.equal(variation(150, 100), 50);
   assert.equal(variation(150, 0), null);
+});
+
+test("custo por KM usa custos e KM do mês inteiro, não só da quinzena", () => {
+  const month = monthlyCostPerKm(data, "2026-12", "2027-01-10");
+  // Viagens: 4600 gastos + 1690 motoristas. Despesas: 800 do Volvo e 300 sem caminhão. KM: 1000 + 500 + 300.
+  assert.equal(month.trucks.volvo, (4600 + 1690 + 800) / 1800);
+  assert.equal(month.total, (4600 + 1690 + 1100) / 1800);
+  const partial = monthlyCostPerKm(data, "2026-12", "2026-12-10");
+  assert.equal(partial.trucks.volvo, (3600 + 1190 + 800) / 1000, "mês atual vai até hoje");
+});
+
+test("KM inicial 0 não conta o hodômetro inteiro como distância", () => {
+  const trip = (id, date, kmStart, km) => ({
+    id, date, truck: "AYZ", value: 1000, km, liters: 500,
+    emptyTrip: { kmStart, kmEnd: "969522" }, loadedTrip: { kmStart: "969522", kmEnd: "970692" },
+  });
+  const { total } = buildReport({ freights: [trip("1", "2026-12-02", "0", 970692), trip("2", "2026-12-03", "969442", 1250)] }, { start: "2026-12-01", end: "2026-12-15" });
+  assert.equal(total.km, 1170 + 1250);
+  assert.equal(total.average, 1250 / 500, "a viagem incompleta fica fora da média");
 });
