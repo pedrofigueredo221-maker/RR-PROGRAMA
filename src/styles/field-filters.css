@@ -1,0 +1,62 @@
+/* Filtros por campo: mesmo padrão branco/grafite dos filtros de período. */
+.content-area .rr-field-filters {
+  margin: 0 0 18px;
+  font-family: "Calibri Light", Calibri, Carlito, Arial, sans-serif;
+  color: #262626;
+}
+.content-area .rr-field-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 12px;
+}
+.content-area .rr-field-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.content-area .rr-field-filter label {
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.content-area .rr-field-filter input,
+.content-area .rr-field-filter select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  padding: 0 8px;
+  border: 1px solid #cfd5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #262626;
+  font: 400 14px "Calibri Light", Calibri, Carlito, Arial, sans-serif;
+  text-overflow: ellipsis;
+}
+.content-area .rr-field-filter.active input,
+.content-area .rr-field-filter.active select {
+  border: 2px solid #262626;
+  background: #f1f1f1;
+  font-weight: 700;
+}
+.content-area .rr-field-filters-status {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.content-area .rr-field-filters-status button {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.content-area .fueling-filter-panel .rr-field-filters {
+  margin: 16px 0 0;
+}
+@media (max-width: 720px) {
+  .content-area .rr-field-filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

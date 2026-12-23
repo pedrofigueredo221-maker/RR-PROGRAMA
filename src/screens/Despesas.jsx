@@ -7,7 +7,6 @@ import {
   expenseListStatus,
   expenseOpen,
   expensePaid,
-  expenseStatus,
   firstOpenInstallmentIndex,
   hasExpensePayments,
   installmentOpen,
@@ -18,7 +17,6 @@ import {
 import "../styles/accounts-standard.css";
 
 const PAYMENT_OPTIONS = ["PIX", "Dinheiro", "Crédito", "Débito", "TED", "Boleto"];
-const STATUS_FILTERS = ["Todos", "Pendente", "Parcial", "Fechada"];
 const CLOSED_MESSAGE = "CONTA FECHADA — Não é possível alterar.";
 const isInteractive = (event) => event.target.closest("button, a, input, select, textarea, [role=button]");
 
@@ -29,7 +27,6 @@ export default function Despesas({ controller }) {
     allExpenses, commit, setError, categories, today,
   } = controller;
   const [paymentDraft, setPaymentDraft] = useState({ amount: "", date: "", method: "PIX", notes: "" });
-  const [statusFilter, setStatusFilter] = useState("Todos");
   const fmt = { money, dateLabel };
 
   // Abre o registro de pagamento já com o saldo da parcela preenchido.
@@ -43,7 +40,7 @@ export default function Despesas({ controller }) {
     expenses: allExpenses.map((item) => item.id === expense.id ? registerInstallmentPayment(expense, index, entry) : item),
   });
 
-  const rows = filteredExpenses.filter((expense) => statusFilter === "Todos" || statusFilter === expenseStatus(expense));
+  const rows = filteredExpenses;
   const editingExpense = editingId ? allExpenses.find((item) => item.id === editingId) : null;
   const formTitle = editingId ? "Editar despesa" : "Adicionar despesa";
 
@@ -79,11 +76,6 @@ export default function Despesas({ controller }) {
     </FormDialog>}
 
     {toolbar}
-    <div className="rr-account-filter-bar">
-      <label>Situação <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-        {STATUS_FILTERS.map((value) => <option key={value}>{value}</option>)}
-      </select></label>
-    </div>
 
     <div className="table-scroll"><table>
       <thead><tr>
@@ -119,6 +111,7 @@ export default function Despesas({ controller }) {
         </tr>;
       })}</tbody>
     </table></div>
+    {rows.length === 0 && <div className="empty-state">Nenhuma despesa encontrada para os filtros selecionados.</div>}
 
     {rows.map((expense) => <InstallmentDetails key={expense.id} expense={expense} fmt={fmt} readOnly={readOnly}
       onPay={(index) => {

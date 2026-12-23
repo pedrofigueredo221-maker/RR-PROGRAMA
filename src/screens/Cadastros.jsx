@@ -25,6 +25,8 @@ export default function Cadastros({ controller }) {
     commit,
     setError,
     categories,
+    categoryRows,
+    passesFilters,
     employees,
     trucks,
     tab,
@@ -35,14 +37,13 @@ export default function Cadastros({ controller }) {
   } = controller;
 
   const searchWords = normalizeSearch(query).split(" ").filter(Boolean);
-  const rows =
+  const rows = (
     tab === "employees"
       ? employees
       : tab === "trucks"
         ? trucks
-        : categories
-            .filter((category) => searchWords.every((word) => normalizeSearch(category).includes(word)))
-            .map((name) => ({ id: name, name }));
+        : categoryRows.filter(({ name }) => searchWords.every((word) => normalizeSearch(name).includes(word)))
+  ).filter(passesFilters);
   const kind = tab === "employees" ? "employee" : tab === "trucks" ? "truck" : "category";
 
   const formNames = { employees: "funcionário", trucks: "caminhão", categories: "categoria" };
@@ -254,6 +255,7 @@ export default function Cadastros({ controller }) {
       )}
 
       {toolbar}
+      {rows.length === 0 && <div className="empty-state">Nenhum cadastro encontrado para os filtros selecionados.</div>}
       {tab === "employees" && (
         <div className="table-scroll">
           <table>
