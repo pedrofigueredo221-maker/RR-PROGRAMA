@@ -36,7 +36,6 @@ test("viagens: data, motorista e placa específicos, e filtros combinados", () =
   assert.deepEqual(ids(data.freights, fields, { date: "2026-12-02" }), ["f2"]);
   assert.deepEqual(ids(data.freights, fields, { driver: "fabio" }), ["f2"], "ignora acento, caixa e espaço");
   assert.deepEqual(ids(data.freights, fields, { plate: "FZH-0672" }), ["f1"]);
-  assert.deepEqual(ids(data.freights, fields, { stage: "Inacabada" }), ["f2"]);
   assert.deepEqual(ids(data.freights, fields, { driver: "Samuel", plate: "ABC-1234" }), []);
 });
 

@@ -24,7 +24,6 @@ export const freightFilters = (data) => [
   tripTruck,
   { key: "origin", label: "Origem", get: (row) => row.origin },
   { key: "destination", label: "Destino", get: (row) => row.destination },
-  { key: "stage", label: "Situação", get: (row) => (row.incomplete ? "Inacabada" : "Completa") },
 ];
 
 export const fuelingFilters = (data) => {

@@ -5,11 +5,13 @@
   color: #262626;
 }
 .content-area .rr-field-filters-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px 12px;
 }
+/* Os filtros crescem para ocupar a linha inteira, sem sobrar espaço no fim. */
 .content-area .rr-field-filter {
+  flex: 1 1 150px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -56,7 +58,7 @@
   margin: 16px 0 0;
 }
 @media (max-width: 720px) {
-  .content-area .rr-field-filters-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .content-area .rr-field-filter {
+    flex-basis: calc(50% - 6px);
   }
 }
