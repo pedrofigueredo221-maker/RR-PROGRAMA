@@ -1,6 +1,6 @@
 /**
  * Regras de Abastecimentos, retiradas de screens/Abastecimentos.jsx.
- * Cada abastecimento gera (ou atualiza) uma despesa vinculada em "Combustível".
+ * Abastecimento é pago à vista: não gera despesa nem conta em aberto.
  */
 export const roundCents = (value) => Math.round(Number(value) * 100) / 100;
 export const isPositive = (value) => Number.isFinite(Number(value)) && Number(value) > 0;
@@ -119,24 +119,11 @@ export function fuelingWarnings(records, form, editingId, today) {
   return warnings;
 }
 
-/** A despesa vinculada já tem pagamento? */
-export const expenseHasPayments = (expense) =>
-  Boolean(expense?.installments?.some((item) => Number(item.paid || 0) > 0 || (item.payments || []).length));
-
-/**
- * Confere o formulário e devolve a mensagem de erro, ou "" se puder salvar.
- * Com pagamento na despesa vinculada, valor, caminhão e data ficam travados.
- */
-export function fuelingFormError({ form, truck, existing, linkedExpense }) {
+/** Confere o formulário e devolve a mensagem de erro, ou "" se puder salvar. */
+export function fuelingFormError({ form, truck }) {
   const badOdometer = form.odometer !== "" && (!Number.isFinite(Number(form.odometer)) || Number(form.odometer) < 0);
   if (!truck || !form.date || !isPositive(form.liters) || !isPositive(form.amount) || badOdometer) {
     return "Confira caminhão, data, litros, valor e quilometragem.";
-  }
-  const lockedChanged = roundCents(linkedExpense?.value) !== roundCents(form.amount)
-    || String(existing?.truckId) !== String(form.truckId)
-    || existing?.date !== form.date;
-  if (expenseHasPayments(linkedExpense) && lockedChanged) {
-    return "A despesa vinculada já tem pagamentos. Não é permitido alterar valor, caminhão ou data.";
   }
   return "";
 }
@@ -156,26 +143,5 @@ export function buildFuelingEntry(form, truck, id) {
     fullTank: arla ? false : Boolean(form.fullTank),
     plate: truck.plate || "",
     driverId: String(form.driverId || ""),
-  };
-}
-
-/**
- * Despesa vinculada ao abastecimento. Parcelas com pagamento são preservadas;
- * caso contrário vira uma parcela única com vencimento na data do abastecimento.
- */
-export function buildFuelingExpense(entry, truck, oldExpense, expenseId) {
-  const keepInstallments = oldExpense?.installments?.some((item) => Number(item.paid || 0) > 0);
-  return {
-    ...(oldExpense || {}),
-    id: expenseId,
-    fuelingId: entry.id,
-    created: entry.date,
-    description: `${isArla(entry) ? "ARLA" : "Abastecimento"} · ${truck.name}`,
-    category: "Combustível",
-    truck: truck.name,
-    supplier: entry.station,
-    value: entry.amount,
-    notes: entry.notes,
-    installments: keepInstallments ? oldExpense.installments : [{ due: entry.date, value: entry.amount, paid: 0, payments: [] }],
   };
 }

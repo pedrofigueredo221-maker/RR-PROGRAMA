@@ -1,3 +1,4 @@
+import { withoutFuelings } from "../domain/expenseAccounts.js";
 import { useEffect } from "react";
 import { money, dateLabel } from "../lib/formatters.js";
 import { freightBonus, freightCommission, freightDriverPayment, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
@@ -38,7 +39,7 @@ export default function BalanceDetailDialog({ type, startDate, endDate, data, on
       String(date).slice(0, 10) <= endDate,
     );
   const freights = Array.isArray(data.freights) ? data.freights : [];
-  const expenses = Array.isArray(data.expenses) ? data.expenses : [];
+  const expenses = withoutFuelings(data.expenses);
   const selectedFreights = freights.filter((f) => inRange(f.date));
   const selectedExpenses = expenses.filter((e) => inRange(e.created));
   const rows =

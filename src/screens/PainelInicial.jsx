@@ -4,6 +4,7 @@ import "../styles/freight-table-standard.css";
 import "../styles/corporate-table-headings.css";
 import { useMemo, useState } from "react";
 import { freightCommission, freightDriverPayment, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
+import { withoutFuelings } from "../domain/expenseAccounts.js";
 import { money, dateLabel } from "../lib/formatters.js";
 import { currentMonthRange, isWithinPeriod } from "../lib/dates.js";
 import { consumptionAverage, isArla, sortFuelings } from "../domain/fuelings.js";
@@ -28,7 +29,7 @@ export default function PainelInicial({ data, onRefresh, loading, onOpenRecord }
   const [detail, setDetail] = useState(null);
   const summary = useMemo(() => {
     const freights = Array.isArray(data.freights) ? data.freights : [];
-    const expenses = Array.isArray(data.expenses) ? data.expenses : [];
+    const expenses = withoutFuelings(data.expenses);
     const selected = freights.filter((f) => inRange(f.date));
     // Usa as funções financeiras do domínio React para manter os indicadores consistentes.
     const expenseTotal = expenses
