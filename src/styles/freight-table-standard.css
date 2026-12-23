@@ -64,3 +64,8 @@
 .content-area .rr-freight-table td.freight-date-cell {
   white-space: nowrap;
 }
+
+/* Título VIAGENS da tela Fretes: 2px maior que o padrão dos painéis (18px). */
+.content-area .rr-freights-panel > .panel-heading h3 {
+  font-size: 20px;
+}

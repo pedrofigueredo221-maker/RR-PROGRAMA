@@ -428,9 +428,9 @@
 
 /* Tipografia leve dos dois filtros de datas: redução de 2px. */
 .content-area .welcome-panel .balance-range .balance-period-label {
-  font-family: "Calibri Light", Calibri, Carlito, Arial, sans-serif;
+  font-family: Calibri, Carlito, Arial, sans-serif;
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
 }
 .content-area .welcome-panel .balance-range .balance-period-input input[type="date"] {
   font-family: "Calibri Light", Calibri, Carlito, Arial, sans-serif;
