@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import RefreshButton from "../components/RefreshButton.jsx";
 import StatCard from "../components/StatCard.jsx";
 import RelatorioConsulta from "./RelatorioConsulta.jsx";
-import { buildReport, fortnightOf, monthLabel, reportMonths, reportPeriod, shiftFortnight, totals, variation } from "../domain/reports.js";
+import { buildReport, fortnightOf, hasMissingKmStart, monthLabel, monthlyCostPerKm, reportMonths, reportPeriod, shiftFortnight, totals, tripKm, variation } from "../domain/reports.js";
 import { freightBonus, freightCommission, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
 import { isArla } from "../domain/fuelings.js";
 import { dateLabel, money, todayISO } from "../lib/formatters.js";
@@ -32,6 +32,7 @@ export default function Relatorios({ data, onRefresh, loading }) {
   const monthly = tab === "month";
   const period = useMemo(() => reportPeriod({ month: choice.month, half: monthly ? null : choice.half }, today), [choice, monthly, today]);
   const report = useMemo(() => buildReport(data, period), [data, period]);
+  const costPerKm = useMemo(() => monthlyCostPerKm(data, choice.month, today), [data, choice.month, today]);
   const previous = useMemo(() => buildReport(data, period.previous), [data, period]);
 
   const step = (direction) => {
@@ -105,8 +106,8 @@ export default function Relatorios({ data, onRefresh, loading }) {
               ? <DriverDetail item={chosen} />
               : <GroupTable rows={report.drivers} total={report.total} first="Motorista" onSelect={(key) => setSelected({ ...selected, drivers: key })} />)}
             {tab === "trucks" && (chosenKey
-              ? <TruckDetail item={chosen} />
-              : <GroupTable rows={report.trucks} total={report.total} first="Caminhão" truck onSelect={(key) => setSelected({ ...selected, trucks: key })} />)}
+              ? <TruckDetail item={chosen} costPerKm={costPerKm.trucks[chosenKey] ?? null} />
+              : <GroupTable rows={report.trucks} total={report.total} first="Caminhão" truck costPerKm={costPerKm} onSelect={(key) => setSelected({ ...selected, trucks: key })} />)}
             {(tab === "company" || monthly) && <Company report={report} previous={previous} data={data} month={monthly ? choice.month : null} today={today} />}
           </article>
         </>
@@ -127,10 +128,12 @@ function Warnings({ report, chosen, chosenKey }) {
   const freights = chosenKey ? chosen?.freights || [] : report.freights;
   const incomplete = freights.filter((row) => row.incomplete).length;
   const withoutFuel = freights.filter((row) => !(Number(row.fuelActual) > 0)).length;
+  const missingKm = freights.filter(hasMissingKmStart);
   const trips = (count) => (count === 1 ? "1 viagem" : `${count} viagens`);
   const messages = [
     incomplete && `${trips(incomplete)} em aberto (inacabada): os números ainda podem mudar.`,
     withoutFuel && `${trips(withoutFuel)} sem valor de diesel: o lucro aparece maior do que o real.`,
+    missingKm.length > 0 && `${trips(missingKm.length)} com KM inicial vazio ou 0: esse trecho não entra no KM e a viagem não entra na média. Corrija em Fretes: ${missingKm.map((row) => `${dateLabel(row.date)} (${row.truck || "sem caminhão"})`).join(", ")}.`,
   ].filter(Boolean);
   if (!messages.length) return null;
   return <ul className="rr-report-warnings">{messages.map((text) => <li key={text}>⚠ {text}</li>)}</ul>;
@@ -163,7 +166,7 @@ function ReportTable({ title, columns, rows, keyOf, empty, onRow, fixed }) {
 }
 
 /** Resumo por motorista ou por caminhão. Descontos e bônus só aparecem se existirem. */
-function GroupTable({ rows, total, first, truck = false, onSelect }) {
+function GroupTable({ rows, total, first, truck = false, costPerKm, onSelect }) {
   const column = (label, key, format = money) => ({ label, value: (row) => format(row[key]), foot: format(total[key]) });
   return <ReportTable
     rows={rows} keyOf={(row) => row.key} onRow={(row) => onSelect(row.key)} empty="Nenhum lançamento nesta quinzena."
@@ -181,7 +184,7 @@ function GroupTable({ rows, total, first, truck = false, onSelect }) {
         ? column("Lucro", "profit")
         // Despesas não têm motorista: o total daqui é o lucro das viagens.
         : { label: "Lucro estimado", value: (row) => money(row.profit), foot: money(total.profit + total.expenses) },
-      truck && column("Custo/KM", "costPerKm", moneyOrDash),
+      truck && { label: "Custo/KM no mês", value: (row) => moneyOrDash(costPerKm.trucks[row.key] ?? null), foot: moneyOrDash(costPerKm.total) },
       column("Média", "average", averageText),
     ]}
   />;
@@ -193,7 +196,7 @@ function TripTable({ freights, total, truck = false }) {
       { label: "Data", text: true, value: (row) => dateLabel(row.date), foot: "TOTAL" },
       truck ? { label: "Motorista", text: true, value: (row) => row.driver || "—" } : { label: "Caminhão", text: true, value: (row) => row.truck || "—" },
       { label: "Trajeto", text: true, value: (row) => `${row.origin || "—"} → ${row.destination || "—"}` },
-      { label: "KM", value: (row) => kmText(Number(row.km)), foot: kmText(total.km) },
+      { label: "KM", value: (row) => kmText(tripKm(row)), foot: kmText(total.km) },
       { label: "Faturamento", value: (row) => money(row.value), foot: money(total.revenue) },
       total.discount > 0 && { label: "Descontos", value: (row) => money(row.discount), foot: money(total.discount) },
       { label: "Gastos", value: (row) => money(freightOperatingCosts(row)), foot: money(total.tripCosts) },
@@ -219,15 +222,15 @@ function DriverDetail({ item }) {
   </>;
 }
 
-function TruckDetail({ item }) {
+function TruckDetail({ item, costPerKm }) {
   if (!item) return <Empty />;
   const fuelTotal = item.fuelings.reduce((total, row) => total + Number(row.amount || 0), 0);
   return <>
     <div className="stats-grid">
       <StatCard label="Faturamento bruto" value={money(item.revenue)} hint={`${item.trips} viagem(ns) · ${kmText(item.km)}`} />
       <StatCard label="Gastos das viagens" value={money(item.tripCosts)} hint={`Mais ${money(item.drivers)} do motorista`} tone="negative" />
-      <StatCard label="Manutenção e despesas" value={money(item.expenses)} hint={`Custo por KM ${moneyOrDash(item.costPerKm)}`} tone="attention" />
-      <StatCard label="Lucro estimado" value={money(item.profit)} hint={`Por KM ${moneyOrDash(item.profitPerKm)} · Média ${averageText(item.average)}`} tone="positive" />
+      <StatCard label="Manutenção e despesas" value={money(item.expenses)} hint={`Custo por KM no mês: ${moneyOrDash(costPerKm)}`} tone="attention" />
+      <StatCard label="Lucro estimado" value={money(item.profit)} hint={`Por KM no período ${moneyOrDash(item.profitPerKm)} · Média ${averageText(item.average)}`} tone="positive" />
     </div>
     <TripTable freights={item.freights} total={item} truck />
     <ReportTable title="MANUTENÇÃO E DESPESAS" rows={item.expenseRows} keyOf={(row) => row.id} empty="Nenhuma despesa neste caminhão."

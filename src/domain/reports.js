@@ -64,13 +64,24 @@ export function reportMonths(data, today) {
 
 /* ---------- Totais ---------- */
 
+const stagesOf = (freight) => [freight.emptyTrip, freight.loadedTrip].filter(Boolean);
+/** Trecho com KM final e sem KM inicial (vazio ou 0): a conta daria o hodômetro inteiro. */
+const missingStart = (stage) => amount(stage.kmEnd) > 0 && amount(stage.kmStart) <= 0;
+export const hasMissingKmStart = (freight) => stagesOf(freight).some(missingStart);
+
+/** KM realmente rodado na viagem, sem os trechos em que falta o KM inicial. */
+export function tripKm(freight) {
+  if (!hasMissingKmStart(freight)) return amount(freight.km);
+  return sum(stagesOf(freight).filter((stage) => !missingStart(stage)), (stage) => Math.max(0, amount(stage.kmEnd) - amount(stage.kmStart)));
+}
+
 /** Números de um conjunto de viagens e despesas. */
 export function totals(freights, expenses = []) {
-  // Média: só viagens com KM e litros lançados, para não distorcer.
-  const measured = freights.filter((row) => amount(row.km) > 0 && amount(row.liters) > 0);
+  // Média: só viagens com KM completo e litros lançados, para não distorcer.
+  const measured = freights.filter((row) => !hasMissingKmStart(row) && tripKm(row) > 0 && amount(row.liters) > 0);
   const liters = sum(measured, (row) => row.liters);
   const revenue = sum(freights, (row) => row.value);
-  const km = sum(freights, (row) => row.km);
+  const km = sum(freights, tripKm);
   const tripCosts = sum(freights, freightOperatingCosts);
   const commission = sum(freights, freightCommission);
   const bonus = sum(freights, freightBonus);
@@ -84,7 +95,7 @@ export function totals(freights, expenses = []) {
     other: sum(freights, (row) => row.otherCosts),
     drivers: commission + bonus,
     expenses: expenseTotal,
-    average: liters > 0 ? sum(measured, (row) => row.km) / liters : null,
+    average: liters > 0 ? sum(measured, tripKm) / liters : null,
     margin: revenue > 0 ? (profit / revenue) * 100 : null,
     costPerKm: km > 0 ? (tripCosts + commission + bonus + expenseTotal) / km : null,
     profitPerKm: km > 0 ? profit / km : null,
@@ -140,6 +151,15 @@ export function buildReport(data, { start, end }) {
     total: totals(freights, expenses),
     fueling: { liters: sum(diesel, (row) => row.liters), diesel: sum(diesel, (row) => row.amount), arla: sum(fuelings.filter(isArla), (row) => row.amount) },
   };
+}
+
+/**
+ * Custo por KM do mês: todos os custos do mês ÷ KM rodados no mês (no mês atual, até hoje).
+ * Vale também dentro do relatório da quinzena. Devolve o total e o valor de cada caminhão.
+ */
+export function monthlyCostPerKm(data, month, today) {
+  const report = buildReport(data, reportPeriod({ month }, today));
+  return { total: report.total.costPerKm, trucks: Object.fromEntries(report.trucks.map((truck) => [truck.key, truck.costPerKm])) };
 }
 
 /** Variação percentual em relação ao período anterior; null quando não há base. */
