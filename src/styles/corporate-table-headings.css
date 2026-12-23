@@ -195,8 +195,8 @@
   font-size: 12px;
 }
 .content-area .welcome-panel .balance-range .balance-period-label {
-  font-family: "Calibri Light", Calibri, Carlito, Arial, sans-serif;
-  font-weight: 300;
+  font-family: Calibri, Carlito, Arial, sans-serif;
+  font-weight: 700;
   font-size: 9px;
 }
 .content-area .welcome-panel .balance-range .balance-period-input input[type="date"] {

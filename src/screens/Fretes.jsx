@@ -12,7 +12,7 @@ import { freightCommission, freightCost, freightProfit } from "../domain/freight
 export default function Fretes({ controller }) {
   const { data, readOnly, loading, saving, form, setForm, editingId, startCreate, startEdit, saveFreight, showError, toolbar, filteredFreights, dateLabel, money, remove, allFreights } = controller;
   const editingFreight = editingId ? allFreights.find((item) => item.id === editingId) : null;
-  return <section className="panel">
+  return <section className="panel rr-freights-panel">
     <div className="panel-heading"><div><h3>VIAGENS</h3><p>Cadastre viagens e acompanhe custos, comissão e lucro.</p></div>{!readOnly && <AddRecordButton disabled={loading || saving} onClick={() => startCreate("freight")} title="Adicionar frete" />}</div>
     {showError}
     {!readOnly && form && <FormDialog label={editingId ? "Editar frete" : "Adicionar frete"} onClose={() => setForm(null)}>{showError}<FreightForm value={form} setValue={setForm} saving={saving} onCancel={() => setForm(null)} onSubmit={saveFreight} onDelete={editingFreight ? () => remove("freights", editingFreight) : undefined} employees={data.employees || []} trucks={data.trucks || []} freights={allFreights} editing={Boolean(editingId)} /></FormDialog>}
