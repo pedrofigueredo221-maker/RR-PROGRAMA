@@ -1,4 +1,5 @@
 import FormularioFuncionario from "./FormularioFuncionario.jsx";
+import { withoutFuelings } from "../domain/expenseAccounts.js";
 import { todayISO } from "../lib/formatters.js";
 import { normalizeSearch } from "../lib/recordSearch.js";
 import FormDialog from "../components/FormDialog.jsx";
@@ -148,7 +149,7 @@ export default function Cadastros({ controller }) {
     const name = String(form.name || "").trim();
     if (!name) return setError("Informe o nome da categoria.");
     if (categories.includes(name) && name !== oldName) return setError("Essa categoria já existe.");
-    if (oldName && (data.expenses || []).some((expense) => expense.category === oldName)) {
+    if (oldName && withoutFuelings(data.expenses).some((expense) => expense.category === oldName)) {
       return setError("Essa categoria está vinculada a despesas. Preserve-a para manter o histórico.");
     }
     const next = oldName
@@ -158,7 +159,7 @@ export default function Cadastros({ controller }) {
   };
 
   const deleteCategory = (category) => {
-    if ((data.expenses || []).some((expense) => expense.category === category.name)) {
+    if (withoutFuelings(data.expenses).some((expense) => expense.category === category.name)) {
       setError("Essa categoria está vinculada a despesas e não pode ser excluída.");
       return;
     }

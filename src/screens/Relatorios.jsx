@@ -3,6 +3,7 @@ import PeriodRangeFilter from "../components/PeriodRangeFilter.jsx";
 import "../styles/corporate-table-headings.css";
 import { useMemo, useState } from "react";
 import { freightCommission, freightProfit } from "../domain/freightCalculations.js";
+import { withoutFuelings } from "../domain/expenseAccounts.js";
 import { money, dateLabel } from "../lib/formatters.js";
 import { currentMonthRange } from "../lib/dates.js";
 import { DataTable } from "../components/DataTable.jsx";
@@ -24,10 +25,11 @@ export default function Relatorios({ data, onRefresh, loading }) {
     () => (data.freights || []).filter((f) => inRange(f.date)),
     [data.freights, startDate, endDate],
   );
-  const periodExpenses = (data.expenses || []).filter((expense) => inRange(expense.created));
+  const expenses = withoutFuelings(data.expenses);
+  const periodExpenses = expenses.filter((expense) => inRange(expense.created));
   const expensesPaid = (expense) => (expense.installments || []).reduce((sum, item) => sum + Number(item.paid || 0), 0);
   const expensesOpen = (expense) => Math.max(0, Number(expense.value || 0) - expensesPaid(expense));
-  const expensePaymentsInMonth = (data.expenses || [])
+  const expensePaymentsInMonth = expenses
     .flatMap((expense) => (expense.installments || []).flatMap((item) => item.payments || []))
     .filter((payment) => inRange(payment.date))
     .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);

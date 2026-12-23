@@ -10,9 +10,7 @@ import {
   FUEL_TYPES,
   blankFuelingForm,
   buildFuelingEntry,
-  buildFuelingExpense,
   consumptionAverage,
-  expenseHasPayments,
   fuelingFormError,
   fuelingWarnings,
   isArla,
@@ -109,18 +107,12 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
     event.preventDefault();
     if (readOnly || saving) return;
     const truck = findTruck(trucks, form.truckId);
-    const existing = records.find((item) => item.id === editing);
-    const linkedExpense = (data.expenses || []).find((item) => item.fuelingId === editing);
-    const message = fuelingFormError({ form, truck, existing, linkedExpense });
+    const message = fuelingFormError({ form, truck });
     if (message) { setError(message); return; }
 
     const entry = buildFuelingEntry(form, truck, editing || newId());
-    const expense = buildFuelingExpense(entry, truck, linkedExpense, linkedExpense?.id || newId());
     const saved = await persist({
       fuelings: editing ? records.map((item) => item.id === editing ? entry : item) : [...records, entry],
-      expenses: linkedExpense
-        ? data.expenses.map((item) => item.id === linkedExpense.id ? expense : item)
-        : [...(data.expenses || []), expense],
     }, formVersion, "Não foi possível salvar.");
     if (!saved) return;
     setEditing(null);
@@ -135,14 +127,10 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
 
   const remove = async (entry) => {
     if (readOnly) return;
-    const expense = (data.expenses || []).find((item) => item.fuelingId === entry.id);
-    if (expenseHasPayments(expense)) {
-      setError("Este abastecimento possui pagamentos vinculados. Não pode ser excluído.");
-      return;
-    }
-    if (!window.confirm("Excluir abastecimento e sua despesa vinculada?")) return;
+    if (!window.confirm("Excluir este abastecimento?")) return;
     await persist({
       fuelings: records.filter((item) => item.id !== entry.id),
+      // Lançamentos antigos ainda têm uma despesa vinculada (oculta): sai junto.
       expenses: (data.expenses || []).filter((item) => item.fuelingId !== entry.id),
     }, version, "Não foi possível excluir.");
   };
@@ -284,7 +272,7 @@ function FuelingForm({ form, setForm, editing, saving, trucks, drivers, records,
     {warnings.length > 0 && <ul className="fueling-warnings" role="alert">
       {warnings.map((text) => <li key={text}>⚠ {text}</li>)}
     </ul>}
-    <p className="fueling-help">Digite o preço do litro e depois os litros: o total sai sozinho (ou digite o total da nota). A média só é calculada entre tanques completos; ARLA não entra na média. O lançamento gera uma despesa em Combustível.</p>
+    <p className="fueling-help">Digite o preço do litro e depois os litros: o total sai sozinho (ou digite o total da nota). A média só é calculada entre tanques completos; ARLA não entra na média. Abastecimento é à vista: já fica como pago e não entra em Despesas.</p>
     <div className="editor-actions fueling-actions">
       {!editing && <button className="secondary-button" disabled={saving} type="button" onClick={(event) => onSubmit(event, true)}>SALVAR E LANÇAR OUTRO</button>}
       <button className="primary-button" disabled={saving} type="submit">{saving ? "Salvando…" : "SALVAR ABASTECIMENTO"}</button>

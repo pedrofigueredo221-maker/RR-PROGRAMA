@@ -7,6 +7,14 @@ import { addMonthsClamped } from "../lib/dates.js";
  */
 const positive = (value) => Math.max(0, Number(value) || 0);
 
+/**
+ * Abastecimentos são pagos à vista e não entram em Despesas e manutenção.
+ * Lançamentos antigos geravam uma despesa vinculada (fuelingId): ela continua
+ * no banco, mas não aparece nem soma em nenhuma tela.
+ */
+export const withoutFuelings = (expenses) =>
+  (Array.isArray(expenses) ? expenses : []).filter((expense) => !expense?.fuelingId);
+
 /** Total já pago, somando as parcelas (ou o campo antigo `paid`). */
 export const expensePaid = (expense) => Array.isArray(expense?.installments)
   ? cents(expense.installments.reduce((sum, item) => sum + positive(item.paid), 0)) / 100

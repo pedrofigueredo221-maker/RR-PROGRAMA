@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  expenseListStatus, firstOpenInstallmentIndex, hasExpensePayments, installmentStatus, registerInstallmentPayment, statusClass,
+  expenseListStatus, firstOpenInstallmentIndex, hasExpensePayments, installmentStatus, registerInstallmentPayment, statusClass, withoutFuelings,
 } from "../src/domain/expenseAccounts.js";
 import {
-  buildFuelingEntry, buildFuelingExpense, consumptionAverage, fuelingFormError, previewConsumption,
+  buildFuelingEntry, consumptionAverage, fuelingFormError, previewConsumption,
 } from "../src/domain/fuelings.js";
 
 /* ---------- Despesas ---------- */
@@ -52,25 +52,24 @@ test("média de consumo soma os abastecimentos parciais entre tanques cheios", (
   assert.equal(previewConsumption(fuelings, form, null), 5);
 });
 
-test("validação do abastecimento e trava quando a despesa já foi paga", () => {
+test("validação do abastecimento", () => {
   const truck = { id: "t1", name: "Caminhão 1", plate: "ABC1D23" };
   const form = { truckId: "t1", date: "2026-12-07", liters: "100", amount: "600", odometer: "" };
   assert.equal(fuelingFormError({ form, truck }), "");
   assert.match(fuelingFormError({ form: { ...form, liters: "0" }, truck }), /Confira caminhão/);
-  const paidExpense = { value: 500, installments: [{ paid: 500, payments: [{}] }] };
-  const existing = { truckId: "t1", date: "2026-12-07" };
-  assert.match(fuelingFormError({ form, truck, existing, linkedExpense: paidExpense }), /já tem pagamentos/);
-  assert.equal(fuelingFormError({ form: { ...form, amount: "500" }, truck, existing, linkedExpense: paidExpense }), "");
 });
 
-test("abastecimento gera despesa em Combustível e preserva parcelas pagas", () => {
+test("abastecimento é salvo com valor arredondado e placa do caminhão", () => {
   const truck = { id: "t1", name: "Caminhão 1", plate: "ABC1D23" };
   const entry = buildFuelingEntry({ truckId: "t1", date: "2026-12-07", liters: "100", amount: "600.004", odometer: "", fullTank: 1, station: "Posto", notes: "" }, truck, "fu");
   assert.deepEqual([entry.amount, entry.odometer, entry.fullTank, entry.plate], [600, null, true, "ABC1D23"]);
-  const expense = buildFuelingExpense(entry, truck, null, "ex");
-  assert.deepEqual([expense.category, expense.description, expense.installments.length], ["Combustível", "Abastecimento · Caminhão 1", 1]);
-  const paid = [{ due: "2026-12-07", value: 600, paid: 600, payments: [{}] }];
-  assert.equal(buildFuelingExpense(entry, truck, { id: "ex", installments: paid }, "ex").installments, paid);
+});
+
+test("despesas antigas geradas por abastecimento ficam fora de Despesas", () => {
+  const list = [{ id: "a", value: 10 }, { id: "b", value: 20, fuelingId: "fu" }];
+  assert.deepEqual(withoutFuelings(list).map((item) => item.id), ["a"]);
+  assert.equal(list.length, 2, "não altera os dados originais");
+  assert.deepEqual(withoutFuelings(undefined), []);
 });
 
 /* ---------- Abastecimentos: lançamento rápido ---------- */
@@ -90,12 +89,11 @@ test("litros × preço do litro calcula o total; digitar o total calcula o preç
   assert.deepEqual([other.amount, other.price], ["1962", "6.54"], "total digitado antes dos litros não some");
 });
 
-test("ARLA não completa tanque, não entra na média e vira despesa de ARLA", () => {
+test("ARLA não completa tanque, não entra na média", () => {
   const truck = { id: "t1", name: "Caminhão 1", plate: "FZH0672" };
   const form = updateFuelingField({ ...blankFuelingForm("2026-12-04"), truckId: "t1", liters: "44", amount: "164.34" }, "fuelType", "arla");
   const arla = buildFuelingEntry(form, truck, "arla");
   assert.deepEqual([arla.fuelType, arla.fullTank, "price" in arla], ["arla", false, false]);
-  assert.equal(buildFuelingExpense(arla, truck, null, "ex").description, "ARLA · Caminhão 1");
   const withArla = [...fuelings, { ...arla, date: "2026-12-06", odometer: null }];
   assert.equal(consumptionAverage(withArla, fuelings[2]), 1000 / 250);
 });

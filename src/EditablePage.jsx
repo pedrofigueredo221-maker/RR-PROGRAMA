@@ -5,7 +5,7 @@ import "./styles/corporate-table-headings.css";
 import { useEffect, useState } from "react";
 import { money as formatMoney, dateLabel, todayISO as today } from "./lib/formatters.js";
 import { currentMonthRange, isWithinPeriod } from "./lib/dates.js";
-import { buildExpenseInstallments } from "./domain/expenseAccounts.js";
+import { buildExpenseInstallments, withoutFuelings } from "./domain/expenseAccounts.js";
 import { DRAFT_TOP_FIELDS, freightContradiction, freightMinimumMissing, freightSaveMode } from "./domain/freightValidation.js";
 import { syncTrucksLastKm } from "./domain/freightStages.js";
 import Fretes from "./screens/Fretes.jsx";
@@ -220,10 +220,6 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
   };
   const startEdit = (kind, record) => {
     if (readOnly) return;
-    if (kind === "expense" && record.fuelingId) {
-      setError("Despesa gerada por abastecimento. Edite o registro na tela ABASTECIMENTOS.");
-      return;
-    }
     setError("");
     setEditingId(record.id);
     setFormVersion(version);
@@ -306,10 +302,6 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       );
       return;
     }
-    if (key === "expenses" && record.fuelingId) {
-      setError("Exclua o registro na tela ABASTECIMENTOS para manter o vínculo financeiro.");
-      return;
-    }
     if (
       key === "expenses" &&
       (record.installments || []).some((item) => number(item.paid) > 0 || (item.payments || []).length > 0)
@@ -341,7 +333,7 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     )
     .sort((a, b) => String(b.row.date || "").localeCompare(String(a.row.date || "")) || b.index - a.index)
     .map(({ row }) => row);
-  const filteredExpenses = allExpenses.filter(
+  const filteredExpenses = withoutFuelings(allExpenses).filter(
     (row) =>
       matchesRecordSearch(
         row,
@@ -420,10 +412,6 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     });
   };
   const saveExpense = () => {
-    if (editingId && allExpenses.find((item) => item.id === editingId)?.fuelingId) {
-      setError("Edite esta despesa pela tela ABASTECIMENTOS.");
-      return;
-    }
     const value = number(form.value);
     const count = Math.max(1, Math.min(120, Math.floor(number(form.installmentsCount) || 1)));
     const old = allExpenses.find((e) => e.id === editingId);
