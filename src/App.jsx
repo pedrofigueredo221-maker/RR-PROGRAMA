@@ -63,7 +63,7 @@ export default function App() {
   const [activePage, setActivePage] = useState("dashboard");
   const [recordNavigation, setRecordNavigation] = useState(null);
   const openRecord = (page, recordId) => {
-    if (!recordId || !["freights", "expenses"].includes(page)) return;
+    if (!recordId || !["freights", "expenses", "fuelings"].includes(page)) return;
     setRecordNavigation({ page, recordId, requestId: Date.now() });
     setActivePage(page);
   };

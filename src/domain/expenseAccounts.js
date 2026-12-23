@@ -1,5 +1,5 @@
 import { cents } from "./accountLedger.js";
-import { addMonthsClamped, localISODate } from "../lib/dates.js";
+import { addMonthsClamped } from "../lib/dates.js";
 
 /**
  * Regras das despesas parceladas, antes espalhadas por EditablePage,
@@ -35,39 +35,6 @@ export function buildExpenseInstallments(total, count, firstDue) {
     assigned += amount;
     return { due: addMonthsClamped(firstDue, index), value: amount / 100, paid: 0, payments: [] };
   });
-}
-
-/**
- * Parcelas em aberto agrupadas para o Balanço Geral:
- * vencidas (antes de hoje) e a vencer nos próximos `days` dias (hoje incluso).
- */
-export function upcomingInstallments(expenses, today, days = 7) {
-  const limit = addDays(today, days);
-  const overdue = [];
-  const upcoming = [];
-  for (const expense of Array.isArray(expenses) ? expenses : []) {
-    (expense.installments || []).forEach((item, index) => {
-      const open = Math.max(0, cents(positive(item.value) - positive(item.paid)) / 100);
-      if (!item.due || open <= 0) return;
-      const row = {
-        expenseId: expense.id,
-        description: expense.title || expense.description || "Despesa",
-        number: index + 1,
-        total: expense.installments.length,
-        due: item.due,
-        open,
-      };
-      if (item.due < today) overdue.push(row);
-      else if (item.due <= limit) upcoming.push(row);
-    });
-  }
-  const byDue = (a, b) => a.due.localeCompare(b.due);
-  return { overdue: overdue.sort(byDue), upcoming: upcoming.sort(byDue) };
-}
-
-function addDays(isoDate, days) {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return localISODate(new Date(year, month - 1, day + days, 12));
 }
 
 /* ---------- Parcelas (tela Despesas e manutenção) ---------- */

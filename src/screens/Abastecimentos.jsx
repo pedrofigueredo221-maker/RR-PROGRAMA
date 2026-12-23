@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { matchesRecordSearch } from "../lib/recordSearch.js";
 import AddRecordButton from "../components/AddRecordButton.jsx";
 import FormDialog from "../components/FormDialog.jsx";
@@ -33,7 +33,7 @@ const sameId = (a, b) => String(a) === String(b);
 const findTruck = (trucks, id) => trucks.find((truck) => sameId(truck.id, id));
 const requiredClass = (empty, extra = "") => `editor-field ${extra}${extra ? " " : ""}${empty ? "fueling-required-empty" : ""}`;
 
-export default function Abastecimentos({ data, onSave, readOnly, loading, version, onRefresh }) {
+export default function Abastecimentos({ data, onSave, readOnly, loading, version, onRefresh, recordNavigation }) {
   const [form, setForm] = useState(null);
   const [editing, setEditing] = useState(null);
   const [formVersion, setFormVersion] = useState(version);
@@ -78,6 +78,16 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
       }
       : blankFuelingForm(todayISO()));
   };
+
+  // Clique em ÚLTIMOS ABASTECIMENTOS (Balanço Geral): abre direto o registro escolhido.
+  useEffect(() => {
+    if (recordNavigation?.page !== "fuelings" || readOnly) return;
+    const record = records.find((item) => sameId(item.id, recordNavigation.recordId));
+    if (record) open(record);
+    else setError("Abastecimento não encontrado.");
+    // Só reage a uma nova navegação pedida pelo usuário, não a cada atualização dos dados.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recordNavigation?.requestId]);
 
   // Grava com o mesmo controle de versão usado nas outras telas.
   const persist = async (next, expectedVersion, fallbackMessage) => {
