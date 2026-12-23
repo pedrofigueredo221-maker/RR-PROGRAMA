@@ -1,0 +1,174 @@
+/* Relatórios quinzenais e mensais: tela e impressão (A4 deitado). */
+.content-area .rr-report-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.content-area .rr-report-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font: 400 12px "Calibri Light", Calibri, Carlito, Arial, sans-serif;
+  color: #262626;
+}
+.content-area .rr-report-controls select {
+  height: 42px;
+  min-width: 150px;
+  padding: 0 10px;
+  border: 1px solid #cfd5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #262626;
+  font: 400 14px "Calibri Light", Calibri, Carlito, Arial, sans-serif;
+}
+.content-area .rr-report-controls button {
+  min-height: 42px;
+}
+.content-area .rr-report-spacer {
+  flex: 1;
+}
+.content-area .rr-report-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #262626;
+}
+.content-area .rr-report-header img {
+  width: 92px;
+  height: auto;
+}
+.content-area .rr-report-header h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.content-area .rr-report-header p {
+  margin: 0;
+}
+.content-area .rr-report-header small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.content-area .rr-report-warnings {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid #e6cf8f;
+  border-radius: 6px;
+  background: #fff8e4;
+  color: #4d3b00;
+  list-style: none;
+}
+.content-area .rr-report-section {
+  margin-bottom: 22px;
+}
+.content-area .rr-report-section h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.content-area .rr-report td.numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+/* Tabelas largas: textos menores para caber sem rolagem na tela do computador. */
+.content-area .rr-report .table-scroll table th,
+.content-area .rr-report .table-scroll table td {
+  padding: 9px 7px;
+  font-size: 12px;
+}
+.content-area .rr-report .table-scroll table th {
+  overflow-wrap: normal;
+}
+.content-area .rr-report .table-scroll table td:first-child {
+  min-width: 78px;
+  overflow-wrap: normal;
+}
+.content-area .rr-report tfoot td {
+  border-top: 2px solid #262626;
+  background: #ececec;
+  font-weight: 700;
+}
+.content-area .rr-report .stat-card {
+  min-height: 0;
+}
+.content-area .rr-report-empty,
+.content-area .rr-report-note {
+  color: #4a4f55;
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  .app-shell > .sidebar,
+  .app-shell .main-area > .topbar,
+  .app-shell .demo-notice,
+  .app-shell .read-only-notice,
+  .app-shell .app-footer,
+  .content-area .rr-report-tabs,
+  .content-area .rr-report-controls {
+    display: none;
+  }
+  .app-shell {
+    display: block;
+  }
+  .app-shell .main-area {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+  .main-area .content-area {
+    max-width: none;
+    padding: 0;
+  }
+  .content-area .rr-report {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .content-area .rr-report .stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .content-area .rr-report .stat-card {
+    padding: 8px 10px;
+    box-shadow: none;
+  }
+  .content-area .rr-report .stat-card strong {
+    font-size: 16px;
+  }
+  .content-area .rr-report .table-scroll {
+    overflow: visible;
+  }
+  .content-area .rr-report table {
+    min-width: 0;
+    width: 100%;
+  }
+  .content-area .rr-report .table-scroll table th,
+  .content-area .rr-report .table-scroll table td {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .content-area .rr-report table thead th::after {
+    content: none;
+  }
+  .content-area .rr-report tr,
+  .content-area .rr-report .stat-card,
+  .content-area .rr-report h3 {
+    break-inside: avoid;
+    break-after: auto;
+  }
+  .content-area .rr-report h3 {
+    break-after: avoid;
+  }
+  .content-area .rr-report tfoot {
+    display: table-row-group;
+  }
+}
