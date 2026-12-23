@@ -1,0 +1,9 @@
+{
+  "src/domain/freightCalculations.js": "eb1ee772321a459c6512c96b41c436040eaeb879f0d5b9f50319a64964b278ba",
+  "src/domain/freightStages.js": "7aab7f4054e47ebcdc1bae40a9309e90430ef27b8a43e791a3ab15c7493ee041",
+  "src/domain/freightValidation.js": "a1d8f2e94655c3fbde004ad925ebb6e10104704ad4c21f7c3b515e2edb157b9f",
+  "src/screens/FreightForm.jsx": "62ba3765d3032e3bb55a8c82f39bda48b7574e353c21f80573ac50d5d7cbe241",
+  "src/screens/FreightStagesForm.jsx": "dd1436f4fe92def87cc5e9c3cb917f9f0a0b30fc59e9b8a6e51fd171a65a7f7f",
+  "src/EditablePage.jsx (gravação do frete)": "5da7e9618fbf3774d1e733249daf6be7f17b1e818076d8fff8ddcb913f3e4032",
+  "src/screens/Fretes.jsx (tabela de viagens)": "32e82ec65f7ffb807b3a0e446af410887054e831b44a4342d0405e4cf0466a9c"
+}
