@@ -8,6 +8,7 @@ import { currentMonthRange, isWithinPeriod } from "./lib/dates.js";
 import { buildExpenseInstallments, withoutFuelings } from "./domain/expenseAccounts.js";
 import { DRAFT_TOP_FIELDS, freightContradiction, freightMinimumMissing, freightSaveMode } from "./domain/freightValidation.js";
 import { categoryFilters, employeeFilters, expenseFilters, freightFilters, truckFilters } from "./domain/screenFilters.js";
+import { deleteBlockReason } from "./domain/registry.js";
 import { matchesFilters } from "./lib/recordFilters.js";
 import FieldFilters from "./components/FieldFilters.jsx";
 import { syncTrucksLastKm } from "./domain/freightStages.js";
@@ -318,6 +319,11 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
       setError(
         "Esta despesa já possui pagamentos registrados. Preserve o histórico financeiro; não é possível excluí-la por esta tela.",
       );
+      return;
+    }
+    const blocked = deleteBlockReason(data, key, record);
+    if (blocked) {
+      setError(blocked);
       return;
     }
     if (!window.confirm("Confirma excluir este registro? Esta ação será salva no banco compartilhado.")) return;

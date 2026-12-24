@@ -1,5 +1,6 @@
 import FormularioFuncionario from "./FormularioFuncionario.jsx";
 import { withoutFuelings } from "../domain/expenseAccounts.js";
+import { nameTaken, renameEmployee, renameTruck } from "../domain/registry.js";
 import { todayISO } from "../lib/formatters.js";
 import { normalizeSearch } from "../lib/recordSearch.js";
 import FormDialog from "../components/FormDialog.jsx";
@@ -91,7 +92,7 @@ export default function Cadastros({ controller }) {
       label: "Motorista",
       options: [
         { value: "", label: "Não vinculado" },
-        ...employees
+        ...(data.employees || [])
           .filter((employee) => employee.role === "Motorista")
           .map((employee) => ({ value: employee.id, label: employee.name })),
       ],
@@ -110,8 +111,13 @@ export default function Cadastros({ controller }) {
       // A escolha explícita de "Não vinculado" (string vazia) continua removendo-o.
       const selectedTruckId =
         truckId === undefined ? (data.trucks || []).find((truck) => truck.driverId === employeeId)?.id || "" : truckId;
+      const name = String(form.name || "").trim();
+      if (!name) return setError("Informe o nome do funcionário.");
+      if (nameTaken(data.employees, name, editingId)) return setError("Já existe um funcionário com esse nome.");
+      const previousName = (data.employees || []).find((employee) => employee.id === editingId)?.name;
       const row = {
         ...employeeForm,
+        name,
         id: employeeId,
         commissionValue:
           form.commissionValue === "" || form.commissionValue == null ? "" : number(form.commissionValue),
@@ -125,6 +131,7 @@ export default function Cadastros({ controller }) {
       });
       return commit({
         ...data,
+        ...renameEmployee(data, previousName, name),
         trucks: nextTrucks,
         employees: editingId
           ? (data.employees || []).map((employee) => (employee.id === editingId ? row : employee))
@@ -133,13 +140,17 @@ export default function Cadastros({ controller }) {
     }
 
     if (tab === "trucks") {
-      const row = { ...form, id: editingId || uid() };
+      const name = String(form.name || "").trim();
+      if (!name) return setError("Informe o nome do caminhão.");
+      if (nameTaken(data.trucks, name, editingId)) return setError("Já existe um caminhão com esse nome.");
+      const row = { ...form, name, id: editingId || uid() };
       const previous = (data.trucks || []).find((truck) => truck.id === editingId);
       row.lastKm = String(form.lastKm ?? "").trim() === "" ? "" : number(form.lastKm);
       // KM corrigido à mão no cadastro vale a partir de hoje (até a próxima viagem lançada).
       if (String(row.lastKm) !== String(previous?.lastKm ?? "")) row.lastKmDate = todayISO();
       return commit({
         ...data,
+        ...renameTruck(data, previous?.name, name),
         trucks: editingId
           ? (data.trucks || []).map((truck) => (truck.id === editingId ? row : truck))
           : [row, ...(data.trucks || [])],

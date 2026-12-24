@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildReport, fortnightOf, monthlyCostPerKm, reportMonths, reportPeriod, shiftFortnight, variation } from "../src/domain/reports.js";
+import { buildReport, fortnightOf, fueledWithoutTrips, hasShortStage, monthlyCostPerKm, reportMonths, reportPeriod, shiftFortnight, variation } from "../src/domain/reports.js";
 
 test("quinzenas: 1 a 15 e 16 ao último dia, inclusive fevereiro e virada de ano", () => {
   assert.deepEqual(fortnightOf("2026-12-15"), { month: "2026-12", half: 1 });
@@ -80,4 +80,18 @@ test("KM inicial 0 não conta o hodômetro inteiro como distância", () => {
   const { total } = buildReport({ freights: [trip("1", "2026-12-02", "0", 970692), trip("2", "2026-12-03", "969442", 1250)] }, { start: "2026-12-01", end: "2026-12-15" });
   assert.equal(total.km, 1170 + 1250);
   assert.equal(total.average, 1250 / 500, "a viagem incompleta fica fora da média");
+});
+
+test("trecho de 1 km entre cidades diferentes é apontado e fica fora da média", () => {
+  const trip = (destination, kmEnd) => ({ date: "2026-12-03", truck: "EUX", km: 140 + kmEnd - 200, liters: 50, value: 1,
+    emptyTrip: { kmStart: "60", kmEnd: "200", origin: "A", destination: "B" }, loadedTrip: { kmStart: "200", kmEnd: String(kmEnd), origin: "B", destination } });
+  assert.equal(hasShortStage(trip("Gurupi", 201)), true);
+  assert.equal(hasShortStage(trip("B", 201)), false, "mesma cidade pode ser curto mesmo");
+  assert.equal(hasShortStage(trip("Gurupi", 200)), false, "sem rodar não é erro de digitação");
+  assert.equal(buildReport({ freights: [trip("Gurupi", 201)] }, { start: "2026-12-01", end: "2026-12-15" }).total.average, null);
+});
+
+test("caminhão abastecido sem viagem vira aviso", () => {
+  const report = buildReport({ ...data, freights: [] }, { start: "2026-12-01", end: "2026-12-15" });
+  assert.deepEqual(fueledWithoutTrips(report), [{ key: "volvo", name: "Volvo", count: 1, amount: 4000 }]);
 });
