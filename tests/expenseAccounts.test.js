@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildExpenseInstallments, expenseOpen, expensePaid, expenseListStatus } from "../src/domain/expenseAccounts.js";
+import { buildExpenseInstallments, expenseListStatus, expenseOpen, expensePaid, installmentPlanChanged } from "../src/domain/expenseAccounts.js";
 
 test("parcelas com vencimento no dia 31 não pulam mês", () => {
   const dues = buildExpenseInstallments(300, 3, "2027-01-31").map((item) => item.due);
@@ -39,4 +39,14 @@ test("total pago, em aberto e situação da despesa", () => {
 
 test("despesas antigas sem parcelas usam o campo paid", () => {
   assert.equal(expenseOpen({ value: 80, paid: 30 }), 50);
+});
+
+test("mudar só o vencimento refaz as parcelas; editar descrição não", () => {
+  const expense = { value: 100, installments: [{ due: "2026-12-20", value: 50 }, { due: "2027-01-20", value: 50 }] };
+  const same = { value: 100, count: 2, firstDue: "2026-12-20" };
+  assert.equal(installmentPlanChanged(expense, same), false);
+  assert.equal(installmentPlanChanged(expense, { ...same, firstDue: "2027-01-15" }), true);
+  assert.equal(installmentPlanChanged(expense, { ...same, value: 90 }), true);
+  assert.equal(installmentPlanChanged(expense, { ...same, count: 3 }), true);
+  assert.equal(installmentPlanChanged(undefined, same), true, "despesa nova");
 });

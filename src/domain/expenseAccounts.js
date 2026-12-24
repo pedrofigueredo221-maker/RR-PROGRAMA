@@ -40,6 +40,12 @@ export function buildExpenseInstallments(total, count, firstDue) {
   });
 }
 
+/** As parcelas precisam ser refeitas? Só quando muda valor, quantidade ou o 1º vencimento. */
+export function installmentPlanChanged(expense, { value, count, firstDue }) {
+  const installments = expense?.installments || [];
+  return !expense || count !== installments.length || value !== positive(expense.value) || firstDue !== installments[0]?.due;
+}
+
 /* ---------- Parcelas (tela Despesas e manutenção) ---------- */
 
 /** Saldo de uma parcela, nunca negativo. */

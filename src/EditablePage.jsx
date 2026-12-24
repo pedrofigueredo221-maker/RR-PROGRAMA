@@ -5,7 +5,7 @@ import "./styles/corporate-table-headings.css";
 import { useEffect, useState } from "react";
 import { money as formatMoney, dateLabel, todayISO as today } from "./lib/formatters.js";
 import { currentMonthRange, isWithinPeriod } from "./lib/dates.js";
-import { buildExpenseInstallments, withoutFuelings } from "./domain/expenseAccounts.js";
+import { buildExpenseInstallments, installmentPlanChanged, withoutFuelings } from "./domain/expenseAccounts.js";
 import { DRAFT_TOP_FIELDS, freightContradiction, freightMinimumMissing, freightSaveMode } from "./domain/freightValidation.js";
 import { categoryFilters, employeeFilters, expenseFilters, freightFilters, truckFilters } from "./domain/screenFilters.js";
 import { deleteBlockReason } from "./domain/registry.js";
@@ -443,12 +443,13 @@ export default function EditablePage({ page, data, onSave, readOnly, loading, ve
     const count = Math.max(1, Math.min(120, Math.floor(number(form.installmentsCount) || 1)));
     const old = allExpenses.find((e) => e.id === editingId);
     let installments = old?.installments || [];
-    if (!editingId || count !== installments.length || value !== number(old?.value)) {
+    const firstDue = form.due || today();
+    if (installmentPlanChanged(old, { value, count, firstDue })) {
       // Mantém o dia do vencimento: 31/01 → 28/02 → 31/03 (antes ia para 03/03).
-      installments = buildExpenseInstallments(value, count, form.due || today());
+      installments = buildExpenseInstallments(value, count, firstDue);
       if (old?.installments?.some((i) => number(i.paid) > 0)) {
         setError(
-          "Esta despesa já tem pagamentos. Para preservar o histórico, edite a descrição/categoria sem alterar valor ou quantidade de parcelas.",
+          "Esta despesa já tem pagamentos. Para preservar o histórico, edite a descrição/categoria sem alterar valor, vencimento ou quantidade de parcelas.",
         );
         return;
       }

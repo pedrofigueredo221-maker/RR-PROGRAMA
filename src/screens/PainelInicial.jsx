@@ -53,7 +53,7 @@ export default function PainelInicial({ data: allData, onRefresh, loading, onOpe
       selected,
       revenue: selected.reduce((sum, f) => sum + Number(f.value || 0), 0),
       profit: selected.reduce((sum, f) => sum + freightProfit(f), 0) - expenseTotal,
-      // Pedágio + combustível + outros custos de todas as viagens (mesma conta da coluna "Custo total").
+      // Pedágio + combustível + outros custos de todas as viagens (mesma conta da coluna "Custo da viagem").
       costs: selected.reduce((sum, f) => sum + freightOperatingCosts(f), 0),
       // Comissão + bônus de todos os motoristas no período.
       drivers: selected.reduce((sum, f) => sum + freightDriverPayment(f), 0),
@@ -167,7 +167,8 @@ export default function PainelInicial({ data: allData, onRefresh, loading, onOpe
                   <th>Motorista</th>
                   <th>Trajeto</th>
                   <th>Valor</th>
-                  <th>Custo total</th>
+                  {/* Sem comissão e bônus: o "Custo total" da tela Fretes inclui os dois. */}
+                  <th>Custo da viagem</th>
                   <th>Comissão</th>
                   <th>Lucro</th>
                 </tr>
