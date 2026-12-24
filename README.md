@@ -92,13 +92,12 @@ O modo demonstração não valida autenticação real, políticas RLS nem sincro
 ├── banco-de-dados/supabase/
 │   ├── app-config.js                  # Configuração publicável do cliente
 │   ├── supabase.sql                   # Estrutura e políticas da aplicação
-│   ├── supabase-visitor-role.sql      # Políticas do perfil visitante
 │   └── backup-supabase.ps1             # Backup lógico local
-├── supabase/migrations/               # Migrações versionadas
 ├── scripts/                            # Verificações e suporte local
 ├── .github/workflows/
 │   ├── react-build.yml                # Validação automatizada
-│   └── deploy-react.yml               # Publicação manual protegida
+│   ├── deploy-react.yml               # Publicação automática a cada merge na main
+│   └── login-lock.yml                 # Proteção da tela de login
 └── README.md                          # Documentação central
 ```
 
@@ -125,9 +124,7 @@ A aplicação usa atualmente o registro compartilhado `public.app_state`, um doc
 
 Arquivos principais:
 - `banco-de-dados/supabase/app-config.js`: URL do projeto, chave publicável e mapeamento de usuários.
-- `banco-de-dados/supabase/supabase.sql`: tabela compartilhada e políticas de acesso.
-- `banco-de-dados/supabase/supabase-visitor-role.sql`: regras do perfil visitante.
-- `supabase/migrations/20261022_app_state_write_roles.sql`: migração de permissões de escrita.
+- `banco-de-dados/supabase/supabase.sql`: tabela compartilhada e políticas de acesso, incluindo o visitante. É o único arquivo de permissões e repete as regras em vigor no banco.
 - `banco-de-dados/supabase/backup-supabase.ps1`: script de backup lógico.
 
 Procedimento:
@@ -143,7 +140,7 @@ Procedimento:
 - A chave publicável/anon pode ser usada no navegador; nunca inclua `service_role`, senhas, tokens privados ou connection strings no código ou commits.
 - A segurança real depende de políticas **Row Level Security (RLS)** aplicadas no banco. Ocultar botões não impede chamadas diretas à API.
 - O perfil visitante deve poder consultar, mas não gravar. Confirme com uma sessão visitante que INSERT/UPDATE/DELETE são recusados pelo Supabase.
-- A migração `20261022_app_state_write_roles.sql` configura permissões explícitas de escrita. Leia o arquivo inteiro antes de executá-lo e conceda escrita somente às contas autorizadas; não conceda escrita ao visitante.
+- As permissões ficam em `supabase.sql`: só a conta do administrador grava; o visitante apenas consulta. Leia o arquivo inteiro antes de executá-lo.
 - Faça backup restaurável e teste em ambiente separado antes de alterar produção.
 - Alterar arquivos no GitHub não executa SQL nem altera automaticamente os dados do Supabase.
 
@@ -201,23 +198,19 @@ Build e testes automatizados não substituem teste visual no navegador nem valid
 
 ## Publicação
 
-O workflow `.github/workflows/deploy-react.yml` publica `dist-react/` no GitHub Pages quando iniciado manualmente e com a confirmação `confirm_publish`. Essa confirmação é uma barreira intencional; não torne a publicação automática apenas para facilitar a documentação.
+**Todo merge na `main` publica o site automaticamente.** O workflow `.github/workflows/deploy-react.yml` confere a estrutura, roda os testes, compila e publica `dist-react/` no GitHub Pages. Se algum teste falhar, nada é publicado e o site continua na versão anterior. Também é possível iniciar a publicação manualmente, com a confirmação `confirm_publish`.
 
-Antes de publicar:
-1. Faça backup e confirme que a restauração foi testada.
-2. Revise RLS e permissões no projeto Supabase correto.
-3. Execute verificações, testes e build.
-4. Teste login, recuperação de senha, visitante e operações financeiras com contas de teste.
-5. Confirme branch, artefato e destino.
-6. Inicie o workflow e confirme a publicação somente depois dessas verificações.
-
-Não presuma que mesclar uma pull request publica automaticamente o site.
+Por isso, antes de aprovar uma pull request:
+1. Confirme que as verificações estão verdes. O GitHub pode permitir o merge mesmo com verificação vermelha.
+2. Se a mudança envolver banco ou permissões, faça backup e confira o RLS no projeto Supabase correto.
+3. Depois do merge, abra o site e confira a tela alterada.
 
 ## Manutenção
 
 - Faça alterações em branches e use pull requests para revisão.
 - Separe alterações documentais de mudanças funcionais e de banco.
-- Mantenha testes de regras financeiras em `src/domain/`.
+- **Cálculos de Fretes congelados:** só mudam com autorização do proprietário. `npm test` compara o código com `security/freight-baseline.json` (veja `CLAUDE.md`).
+- Mantenha testes de regras financeiras em `tests/` e `src/domain/`.
 - Não remova SQL, migrações, testes, dados de demonstração ou scripts só porque não aparecem na interface.
 - Atualize este README quando mudar estrutura, comandos ou procedimentos.
 - Nunca declare testes aprovados se eles não foram executados.
