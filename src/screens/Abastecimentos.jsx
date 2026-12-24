@@ -174,7 +174,7 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
       <FuelingTable rows={filtered} records={records} trucks={trucks} drivers={drivers} readOnly={readOnly} onOpen={open} onRemove={remove} />
     </section>
 
-    {form && !readOnly && <FormDialog label={editing ? "EDITAR ABASTECIMENTO" : "ADICIONAR ABASTECIMENTO"} onClose={() => setForm(null)}>
+    {form && !readOnly && <FormDialog label={editing ? "EDITAR ABASTECIMENTO" : "ADICIONAR ABASTECIMENTO"} resetKey={formVersion} onClose={() => setForm(null)}>
       {error && <div className="error-banner" role="alert">{error}</div>}
       <FuelingForm
         form={form} setForm={setForm} editing={editing} saving={saving}
@@ -247,11 +247,11 @@ function FuelingForm({ form, setForm, editing, saving, trucks, drivers, records,
       <label className={requiredClass(!form.date)}> Data *<input type="date" required value={form.date} onChange={set("date")} /></label>
       <label className={requiredClass(!form.truckId)}> Caminhão *<select required autoFocus={!form.truckId} value={form.truckId} onChange={chooseTruck}>
         <option value="">Selecione</option>
-        {trucks.map((truck) => <option key={truck.id} value={String(truck.id)}>{truck.name}{truck.plate ? ` · ${truck.plate}` : ""}</option>)}
+        {trucks.filter((truck) => truck.active !== false || sameId(truck.id, form.truckId)).map((truck) => <option key={truck.id} value={String(truck.id)}>{truck.name}{truck.plate ? ` · ${truck.plate}` : ""}</option>)}
       </select></label>
       <label className="editor-field">Motorista<select value={form.driverId || ""} onChange={set("driverId")}>
         <option value="">Selecione</option>
-        {drivers.map((driver) => <option key={driver.id} value={String(driver.id)}>{driver.name}</option>)}
+        {drivers.filter((driver) => driver.active !== false || sameId(driver.id, form.driverId)).map((driver) => <option key={driver.id} value={String(driver.id)}>{driver.name}</option>)}
       </select></label>
 
       <label className="editor-field">Tipo<select value={form.fuelType || "diesel"} onChange={set("fuelType")}>
