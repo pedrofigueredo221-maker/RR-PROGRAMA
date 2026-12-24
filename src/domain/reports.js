@@ -69,6 +69,13 @@ const stagesOf = (freight) => [freight.emptyTrip, freight.loadedTrip].filter(Boo
 const missingStart = (stage) => amount(stage.kmEnd) > 0 && amount(stage.kmStart) <= 0;
 export const hasMissingKmStart = (freight) => stagesOf(freight).some(missingStart);
 
+/** Trecho com início e fim, mas de até 5 km entre cidades diferentes: quase sempre KM final digitado errado. */
+const shortStage = (stage) => {
+  const km = amount(stage.kmEnd) - amount(stage.kmStart);
+  return !missingStart(stage) && km > 0 && km <= 5 && normalizeSearch(stage.origin) !== normalizeSearch(stage.destination);
+};
+export const hasShortStage = (freight) => stagesOf(freight).some(shortStage);
+
 /** KM realmente rodado na viagem, sem os trechos em que falta o KM inicial. */
 export function tripKm(freight) {
   if (!hasMissingKmStart(freight)) return amount(freight.km);
@@ -78,7 +85,7 @@ export function tripKm(freight) {
 /** Números de um conjunto de viagens e despesas. */
 export function totals(freights, expenses = []) {
   // Média: só viagens com KM completo e litros lançados, para não distorcer.
-  const measured = freights.filter((row) => !hasMissingKmStart(row) && tripKm(row) > 0 && amount(row.liters) > 0);
+  const measured = freights.filter((row) => !hasMissingKmStart(row) && !hasShortStage(row) && tripKm(row) > 0 && amount(row.liters) > 0);
   const liters = sum(measured, (row) => row.liters);
   const revenue = sum(freights, (row) => row.value);
   const km = sum(freights, tripKm);
@@ -159,8 +166,13 @@ export function buildReport(data, { start, end }) {
  */
 export function monthlyCostPerKm(data, month, today) {
   const report = buildReport(data, reportPeriod({ month }, today));
-  return { total: report.total.costPerKm, trucks: Object.fromEntries(report.trucks.map((truck) => [truck.key, truck.costPerKm])) };
+  return { freights: report.freights, total: report.total.costPerKm, trucks: Object.fromEntries(report.trucks.map((truck) => [truck.key, truck.costPerKm])) };
 }
+
+/** Caminhões com abastecimento e nenhuma viagem no período: falta lançar viagem ou o diesel não foi descontado. */
+export const fueledWithoutTrips = (report) => report.trucks
+  .filter((truck) => truck.fuelings.length > 0 && truck.trips === 0)
+  .map((truck) => ({ key: truck.key, name: truck.name, count: truck.fuelings.length, amount: sum(truck.fuelings, (row) => row.amount) }));
 
 /** Variação percentual em relação ao período anterior; null quando não há base. */
 export const variation = (current, previous) =>

@@ -2,9 +2,10 @@ import { useMemo, useState } from "react";
 import RefreshButton from "../components/RefreshButton.jsx";
 import StatCard from "../components/StatCard.jsx";
 import RelatorioConsulta from "./RelatorioConsulta.jsx";
-import { buildReport, fortnightOf, hasMissingKmStart, monthLabel, monthlyCostPerKm, reportMonths, reportPeriod, shiftFortnight, totals, tripKm, variation } from "../domain/reports.js";
+import { buildReport, fortnightOf, fueledWithoutTrips, hasMissingKmStart, hasShortStage, monthLabel, monthlyCostPerKm, reportMonths, reportPeriod, shiftFortnight, totals, tripKm, variation } from "../domain/reports.js";
 import { freightBonus, freightCommission, freightOperatingCosts, freightProfit } from "../domain/freightCalculations.js";
 import { isArla } from "../domain/fuelings.js";
+import { normalizeSearch } from "../lib/recordSearch.js";
 import { dateLabel, money, todayISO } from "../lib/formatters.js";
 import "../styles/corporate-table-headings.css";
 import "../styles/reports.css";
@@ -101,13 +102,16 @@ export default function Relatorios({ data, onRefresh, loading }) {
               </div>
               <small>Gerado em {dateLabel(today)}</small>
             </header>
-            <Warnings report={report} chosen={chosen} chosenKey={chosenKey} />
+            <Warnings report={report} chosen={chosen} chosenKey={chosenKey} trucks={tab !== "drivers"} monthTrips={tab === "trucks" ? costPerKm.freights : null} />
             {tab === "drivers" && (chosenKey
               ? <DriverDetail item={chosen} />
-              : <GroupTable rows={report.drivers} total={report.total} first="Motorista" onSelect={(key) => setSelected({ ...selected, drivers: key })} />)}
+              : <>
+                <GroupTable rows={report.drivers} total={report.total} first="Motorista" onSelect={(key) => setSelected({ ...selected, drivers: key })} />
+                {report.total.expenses > 0 && <p className="rr-report-note">Lucro das viagens. As despesas e manutenções do período ({money(report.total.expenses)}) não têm motorista e são descontadas no relatório da firma.</p>}
+              </>)}
             {tab === "trucks" && (chosenKey
               ? <TruckDetail item={chosen} costPerKm={costPerKm.trucks[chosenKey] ?? null} />
-              : <GroupTable rows={report.trucks} total={report.total} first="Caminhão" truck costPerKm={costPerKm} onSelect={(key) => setSelected({ ...selected, trucks: key })} />)}
+              : <GroupTable rows={withMovement(report.trucks)} total={report.total} first="Caminhão" truck costPerKm={costPerKm} onSelect={(key) => setSelected({ ...selected, trucks: key })} />)}
             {(tab === "company" || monthly) && <Company report={report} previous={previous} data={data} month={monthly ? choice.month : null} today={today} />}
           </article>
         </>
@@ -115,6 +119,9 @@ export default function Relatorios({ data, onRefresh, loading }) {
     </>
   );
 }
+
+/** Caminhão só com abastecimento sairia todo zerado: ele aparece no aviso, não na tabela. */
+const withMovement = (trucks) => trucks.filter((truck) => truck.trips > 0 || truck.expenseRows.length > 0);
 
 /** Nomes já lançados, para o seletor não depender da quinzena aberta. */
 function allNames(data) {
@@ -124,16 +131,23 @@ function allNames(data) {
   return { drivers: pick(everything.drivers), trucks: pick(everything.trucks) };
 }
 
-function Warnings({ report, chosen, chosenKey }) {
+function Warnings({ report, chosen, chosenKey, trucks, monthTrips }) {
   const freights = chosenKey ? chosen?.freights || [] : report.freights;
   const incomplete = freights.filter((row) => row.incomplete).length;
   const withoutFuel = freights.filter((row) => !(Number(row.fuelActual) > 0)).length;
-  const missingKm = freights.filter(hasMissingKmStart);
+  // O Custo/KM é do mês: um KM errado na outra quinzena também precisa aparecer aqui.
+  const kmTrips = monthTrips ? monthTrips.filter((row) => !chosenKey || normalizeSearch(row.truck || "Sem caminhão") === chosenKey) : freights;
+  const missingKm = kmTrips.filter(hasMissingKmStart);
+  const shortKm = kmTrips.filter(hasShortStage);
+  const which = (rows) => rows.map((row) => `${dateLabel(row.date)} (${row.truck || "sem caminhão"})`).join(", ");
+  const idle = trucks ? fueledWithoutTrips(report).filter((truck) => !chosenKey || truck.key === chosenKey) : [];
   const trips = (count) => (count === 1 ? "1 viagem" : `${count} viagens`);
   const messages = [
     incomplete && `${trips(incomplete)} em aberto (inacabada): os números ainda podem mudar.`,
     withoutFuel && `${trips(withoutFuel)} sem valor de diesel: o lucro aparece maior do que o real.`,
-    missingKm.length > 0 && `${trips(missingKm.length)} com KM inicial vazio ou 0: esse trecho não entra no KM e a viagem não entra na média. Corrija em Fretes: ${missingKm.map((row) => `${dateLabel(row.date)} (${row.truck || "sem caminhão"})`).join(", ")}.`,
+    missingKm.length > 0 && `${trips(missingKm.length)} com KM inicial vazio ou 0: esse trecho não entra no KM e a viagem não entra na média. Corrija em Fretes: ${which(missingKm)}.`,
+    shortKm.length > 0 && `${trips(shortKm.length)} com trecho de até 5 km entre cidades diferentes: parece KM final errado. Fica fora da média e aumenta o custo por KM. Confira em Fretes: ${which(shortKm)}.`,
+    ...idle.map((truck) => `${truck.name}: ${truck.count === 1 ? "1 abastecimento" : `${truck.count} abastecimentos`} (${money(truck.amount)}) e nenhuma viagem no período. Esse diesel não está descontado do lucro.`),
   ].filter(Boolean);
   if (!messages.length) return null;
   return <ul className="rr-report-warnings">{messages.map((text) => <li key={text}>⚠ {text}</li>)}</ul>;
@@ -298,7 +312,7 @@ function Company({ report, previous, data, month, today }) {
         { label: "Lucro estimado", value: (row) => money(row.profit), foot: money(total.profit) },
       ]} />}
     <Ranking title="POR MOTORISTA" first="Motorista" rows={report.drivers} />
-    <Ranking title="POR CAMINHÃO" first="Caminhão" rows={report.trucks} />
+    <Ranking title="POR CAMINHÃO" first="Caminhão" rows={withMovement(report.trucks)} />
     <ReportTable title="DESPESAS POR CATEGORIA" rows={report.categories} keyOf={(row) => row.key} empty="Nenhuma despesa no período."
       columns={[
         { label: "Categoria", text: true, value: (row) => row.name, foot: "TOTAL" },

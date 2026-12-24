@@ -67,6 +67,7 @@ export function useSharedData({ session, readOnly }) {
 
   // Escrita otimista por versão: se outro computador salvar primeiro, recusamos
   // a gravação local e recarregamos os dados em vez de sobrescrever silenciosamente.
+  // Devolve a nova versão, para quem continua com o formulário aberto.
   const saveData = useCallback(async (nextData, formVersion = version) => {
     if (readOnly) throw new Error("Perfil visitante: alterações não são permitidas.");
     if (!session) throw new Error("Sua sessão expirou. Entre novamente antes de salvar.");
@@ -83,7 +84,7 @@ export function useSharedData({ session, readOnly }) {
       window.localStorage.setItem(`${DEMO_STORAGE_KEY}:version`, String(nextVersion));
       loadedVersion.current = nextVersion;
       setData(next); setVersion(nextVersion); setDataError("");
-      return;
+      return nextVersion;
     }
     if (!supabase) throw new Error("Configuração do Supabase não encontrada.");
     const { data: updated, error } = await supabase.from("app_state")
@@ -100,6 +101,7 @@ export function useSharedData({ session, readOnly }) {
     loadedVersion.current = Number(updated[0].version) || expectedVersion + 1;
     setVersion(loadedVersion.current);
     setDataError("");
+    return loadedVersion.current;
   }, [session, version, loadData, data, readOnly]);
 
   return { data, version, dataError, loadingData, loadData, saveData };

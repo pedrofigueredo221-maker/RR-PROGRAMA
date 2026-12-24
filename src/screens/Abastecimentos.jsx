@@ -97,10 +97,14 @@ export default function Abastecimentos({ data, onSave, readOnly, loading, versio
     setSaving(true);
     setError("");
     try {
-      await onSave({ ...data, ...next }, expectedVersion);
+      // O próximo lançamento da folha parte da versão que acabou de ser gravada.
+      setFormVersion(await onSave({ ...data, ...next }, expectedVersion));
       return true;
     } catch (e) {
-      setError(e?.message || fallbackMessage);
+      const message = e?.message || fallbackMessage;
+      setError(message);
+      // Os dados mudaram em outro computador: fecha, como nas outras telas, para não ficar preso no erro.
+      if (message.includes("mudaram") || message.includes("alterou os dados")) setForm(null);
       return false;
     } finally {
       setSaving(false);

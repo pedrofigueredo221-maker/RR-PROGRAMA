@@ -96,7 +96,8 @@ export default function App() {
     const email = config.USER_EMAILS?.[String(username || "").trim().toUpperCase()];
     if (typeof email !== "string" || !email.trim()) throw new Error("Digite um usuário válido antes de solicitar a recuperação.");
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: "https://pedrofigueredo221-maker.github.io/RR-FIGUEREDO-TRANSPORTES/redefinir-senha.html"
+      // Sempre o endereço em que o programa está aberto: continua certo se o site mudar de nome.
+      redirectTo: new URL("redefinir-senha.html", window.location.href).href
     });
     if (error) throw new Error("Não foi possível solicitar a recuperação. Confira as configurações de e-mail do Supabase.");
   };
