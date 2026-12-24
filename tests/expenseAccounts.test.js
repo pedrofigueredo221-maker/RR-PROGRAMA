@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildExpenseInstallments, expenseOpen, expensePaid, expenseStatus, installmentPlanChanged } from "../src/domain/expenseAccounts.js";
+import { buildExpenseInstallments, expenseListStatus, expenseOpen, expensePaid, installmentPlanChanged } from "../src/domain/expenseAccounts.js";
 
 test("parcelas com vencimento no dia 31 não pulam mês", () => {
   const dues = buildExpenseInstallments(300, 3, "2027-01-31").map((item) => item.due);
@@ -32,9 +32,9 @@ test("total pago, em aberto e situação da despesa", () => {
   const expense = { value: 300, installments: [{ value: 100, paid: 100 }, { value: 100, paid: 50 }, { value: 100, paid: 0 }] };
   assert.equal(expensePaid(expense), 150);
   assert.equal(expenseOpen(expense), 150);
-  assert.equal(expenseStatus(expense), "Parcial");
-  assert.equal(expenseStatus({ value: 300, installments: [{ value: 300, paid: 0 }] }), "Pendente");
-  assert.equal(expenseStatus({ value: 300, installments: [{ value: 300, paid: 300 }] }), "Fechada");
+  assert.equal(expenseListStatus(expense), "Parcial");
+  assert.equal(expenseListStatus({ value: 300, installments: [{ value: 300, paid: 0 }] }), "Pendente");
+  assert.equal(expenseListStatus({ value: 300, installments: [{ value: 300, paid: 300 }] }), "Paga");
 });
 
 test("despesas antigas sem parcelas usam o campo paid", () => {

@@ -26,9 +26,6 @@ import {
 } from "../domain/fuelings.js";
 import "./Abastecimentos.css";
 
-// Mantido para quem importava a média por esta tela.
-export { consumptionAverage } from "../domain/fuelings.js";
-
 const newId = () => globalThis.crypto?.randomUUID?.() || `fuel-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const sameId = (a, b) => String(a) === String(b);
 const findTruck = (trucks, id) => trucks.find((truck) => sameId(truck.id, id));

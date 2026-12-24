@@ -28,12 +28,6 @@
   background: transparent;
   color: #262626;
 }
-.content-area .welcome-panel:has(.month-picker) {
-  border: 1px solid #3b3b3b;
-  border-radius: 9px;
-  background: #262626;
-  color: #ffffff;
-}
 .content-area .page-filters {
   display: flex;
   align-items: flex-end;
@@ -50,14 +44,8 @@
   font-size: 12px;
   font-weight: 700;
 }
-.content-area .welcome-panel .month-picker {
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-}
 .content-area .page-filters input,
-.content-area .page-filters select,
-.content-area .welcome-panel .month-picker input {
+.content-area .page-filters select {
   min-height: 42px;
   border: 1px solid #cfd5db;
   border-radius: 6px;
@@ -82,21 +70,9 @@
   background: #f1f1f1;
   border-color: #262626;
 }
-.content-area .welcome-panel:has(.month-picker) {
-  gap: 16px;
-  padding: 20px 24px;
-}
-.content-area .welcome-panel:has(.month-picker) h2,
-.content-area .welcome-panel:has(.month-picker) p,
-.content-area .welcome-panel:has(.month-picker) .eyebrow {
-  color: #ffffff;
-}
 @media (max-width: 720px) {
   .content-area .page-filters {
     padding: 0;
-  }
-  .content-area .welcome-panel:has(.month-picker) {
-    padding: 14px;
   }
   .content-area .page-filters > input,
   .content-area .page-filters label,

@@ -250,12 +250,6 @@
   align-self: flex-start;
 }
 /* Compatibilidade com o filtro mensal efetivamente presente na main. */
-.content-area .welcome-panel .month-picker.balance-period-picker {
-  min-width: 0;
-  width: 190px;
-  max-width: 100%;
-  gap: 5px;
-}
 .content-area .welcome-panel .balance-period-picker .balance-period-input {
   min-height: 36px;
   gap: 6px;
@@ -270,39 +264,11 @@
   min-height: 34px;
   font-size: 13px;
 }
-@media (max-width: 720px) { .content-area .welcome-panel .month-picker.balance-period-picker { width: 190px; max-width: 100%; } }
 
 /* Trajeto: origem e destino separados por uma seta discreta e com respiro. */
-.content-area .balance-route {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  column-gap: 12px;
-  row-gap: 5px;
-  line-height: 1.5;
-}
-.content-area .balance-route-place {
-  font-weight: 600;
-  color: #262626;
-}
-.content-area .balance-route-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  color: #777;
-  font-size: 16px;
-  font-weight: 700;
-}
-@media (max-width: 720px) { .content-area .balance-route { column-gap: 8px; } }
 
 /* Período proporcional: reserva espaço para meses longos (setembro, novembro, dezembro),
    ano e ícone do calendário nativo sem reduzir a legibilidade. */
-.content-area .welcome-panel .month-picker.balance-period-picker {
-  width: 180px;
-  min-width: 0;
-  max-width: 100%;
-}
 .content-area .welcome-panel .balance-period-picker .balance-period-input {
   box-sizing: border-box;
   height: 60px;
@@ -331,9 +297,6 @@
   background: transparent;
 }
 @media (max-width: 720px) {
-  .content-area .welcome-panel .month-picker.balance-period-picker {
-    width: min(180px, 100%);
-  }
   .content-area .welcome-panel .balance-period-picker .balance-period-input input[type="month"] {
     font-size: 14px;
   }
@@ -377,12 +340,6 @@
   font: 600 14px Calibri, Carlito, Arial, sans-serif;
   cursor: pointer;
 }
-.content-area .welcome-panel .balance-range-caption {
-  font-size: 14px;
-  font-weight: 700;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
 .content-area .welcome-panel .balance-range-error {
   font-size: 12px;
   color: #ffe1e1;
@@ -397,8 +354,7 @@
   color: #fff;
 }
 .content-area .welcome-panel:has(.balance-heading) .balance-heading,
-.content-area .welcome-panel:has(.balance-heading) .balance-period-label,
-.content-area .welcome-panel:has(.balance-heading) .balance-range-caption {
+.content-area .welcome-panel:has(.balance-heading) .balance-period-label {
   color: #fff;
 }
 

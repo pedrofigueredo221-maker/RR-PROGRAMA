@@ -7,8 +7,7 @@
   border-left:1px solid #d6dce0;
   border-right:1px solid #d6dce0;
 }
-.rr-accounts .rr-account-status-pago,.rr-accounts .rr-account-status-paga,.rr-accounts .rr-account-status-recebida,
-.rr-accounts tbody tr:hover .rr-account-status-pago,.rr-accounts tbody tr:hover .rr-account-status-paga {
+.rr-accounts .rr-account-status-paga,.rr-accounts tbody tr:hover .rr-account-status-paga {
   background:#e8f5ec;
   color:#24653c;
 }
@@ -16,8 +15,7 @@
   background:#fff4db;
   color:#815b19;
 }
-.rr-accounts .rr-account-status-pendente,.rr-accounts .rr-account-status-em-aberto,
-.rr-accounts tbody tr:hover .rr-account-status-pendente,.rr-accounts tbody tr:hover .rr-account-status-em-aberto {
+.rr-accounts .rr-account-status-pendente,.rr-accounts tbody tr:hover .rr-account-status-pendente {
   background:#fff0ef;
   color:#963b35;
 }
@@ -61,21 +59,13 @@
 /* Situação financeira: cor em toda a célula, sem pílulas, botões ou bordas arredondadas.
    Mantém tipografia e divisórias já existentes na tabela de despesas. */
 .content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-pendente,
-.content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-pendente,
-.content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-em-aberto,
-.content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-em-aberto {
+.content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-pendente {
   background-color: #f8d7da;
 }
 .content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-parcial,
 .content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-parcial {
   background-color: #fff4db;
 }
-.content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-recebida,
-.content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-recebida,
-.content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-fechada,
-.content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-fechada,
-.content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-pago,
-.content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-pago,
 .content-area .rr-accounts .table-scroll > table > tbody > tr > td.rr-account-status-paga,
 .content-area .rr-accounts .table-scroll > table > tbody > tr:hover > td.rr-account-status-paga {
   background-color: #d4edda;

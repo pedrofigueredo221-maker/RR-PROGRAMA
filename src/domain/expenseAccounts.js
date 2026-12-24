@@ -1,10 +1,11 @@
-import { cents } from "./accountLedger.js";
 import { addMonthsClamped } from "../lib/dates.js";
 
 /**
  * Regras das despesas parceladas, antes espalhadas por EditablePage,
  * Despesas e Balanço Geral.
  */
+/** Reais em centavos inteiros, para somar sem erro de ponto flutuante. */
+const cents = (value) => Math.round(Number(value) * 100);
 const positive = (value) => Math.max(0, Number(value) || 0);
 
 /**
@@ -22,12 +23,6 @@ export const expensePaid = (expense) => Array.isArray(expense?.installments)
 
 /** Valor ainda em aberto, nunca negativo. */
 export const expenseOpen = (expense) => Math.max(0, cents(positive(expense?.value) - expensePaid(expense)) / 100);
-
-/** Mesma classificação usada no filtro "Situação" das telas. */
-export const expenseStatus = (expense) => {
-  const paid = expensePaid(expense);
-  return expenseOpen(expense) <= 0 ? "Fechada" : paid > 0 ? "Parcial" : "Pendente";
-};
 
 /**
  * Gera as parcelas de uma despesa. Divide em centavos (a última parcela

@@ -1,4 +1,4 @@
-.freight-stages-editor .freight-stage-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.freight-stages-editor .freight-stages-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.freight-stages-editor .freight-stage,.freight-stages-editor .freight-stage-finance{border:1px solid #d1d5db;border-radius:9px;overflow:hidden;background:#fff}.freight-stages-editor .freight-stage h4,.freight-stages-editor .freight-stage-finance h4{margin:0 0 14px;padding:13px 16px;background:#303336;color:#fff;font-size:15px}.freight-stages-editor .freight-stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 14px 16px}.freight-stages-editor .freight-stage-finance{margin-top:16px}.freight-stages-editor .freight-stage-finance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 14px 16px}.freight-stages-editor .editor-field input[readonly]{background:#f0f1f3;color:#444}.freight-stages-editor .freight-stage-error{color:#aa2424;font-weight:700;padding:0 14px}.freight-stages-editor .freight-stage-checkbox input{width:18px;height:18px}.freight-stages-editor .freight-stage-summary{background:#262626;color:#fff;border-radius:9px;margin-top:50px;padding:16px}.freight-stages-editor .freight-stage-summary h4{margin:0 0 12px;font-size:16.5px}.freight-stages-editor .freight-stage-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.freight-stages-editor .freight-stage-summary-grid>div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #555}.freight-stages-editor .freight-stage-summary-grid span{font-size:12px;color:#ccc}.freight-stages-editor .freight-stage-summary-grid strong{font-size:16px;color:#fff}.freight-stages-editor .freight-stage-summary-grid .freight-stage-cost{color:#ff6464}.freight-stages-editor .freight-stage-summary-grid .freight-stage-profit{color:#4ade80}@media(max-width:1050px){.freight-stages-editor .freight-stages-pair{grid-template-columns:1fr}.freight-stages-editor .freight-stage-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.freight-stages-editor .freight-stage-top,.freight-stages-editor .freight-stage-grid,.freight-stages-editor .freight-stage-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.freight-stages-editor .freight-stage-summary-grid{grid-template-columns:1fr}}
+.freight-stages-editor .freight-stage-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.freight-stages-editor .freight-stages-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.freight-stages-editor .freight-stage{border:1px solid #d1d5db;border-radius:9px;overflow:hidden;background:#fff}.freight-stages-editor .freight-stage h4{margin:0 0 14px;padding:13px 16px;background:#303336;color:#fff;font-size:15px}.freight-stages-editor .freight-stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 14px 16px}.freight-stages-editor .editor-field input[readonly]{background:#f0f1f3;color:#444}.freight-stages-editor .freight-stage-error{color:#aa2424;font-weight:700;padding:0 14px}.freight-stages-editor .freight-stage-checkbox input{width:18px;height:18px}.freight-stages-editor .freight-stage-summary{background:#262626;color:#fff;border-radius:9px;margin-top:50px;padding:16px}.freight-stages-editor .freight-stage-summary h4{margin:0 0 12px;font-size:16.5px}.freight-stages-editor .freight-stage-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.freight-stages-editor .freight-stage-summary-grid>div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #555}.freight-stages-editor .freight-stage-summary-grid span{font-size:12px;color:#ccc}.freight-stages-editor .freight-stage-summary-grid strong{font-size:16px;color:#fff}.freight-stages-editor .freight-stage-summary-grid .freight-stage-cost{color:#ff6464}.freight-stages-editor .freight-stage-summary-grid .freight-stage-profit{color:#4ade80}@media(max-width:1050px){.freight-stages-editor .freight-stages-pair{grid-template-columns:1fr}}@media(max-width:600px){.freight-stages-editor .freight-stage-top,.freight-stages-editor .freight-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.freight-stages-editor .freight-stage-summary-grid{grid-template-columns:1fr}}
 /* Manter os rótulos dos custos das etapas em uma única linha sem afetar outras telas. */
 .freight-stages-editor .freight-stage-grid .editor-field:last-child > span {
   white-space: nowrap;
@@ -38,8 +38,7 @@
     gap: 5px 9px;
     padding: 0 10px 10px;
   }
-  .freight-stages-editor .freight-stage h4,
-  .freight-stages-editor .freight-stage-finance h4 {
+  .freight-stages-editor .freight-stage h4 {
     padding: 7px 11px;
     margin-bottom: 7px;
   }
@@ -53,11 +52,6 @@
     min-height: 32px;
     padding-top: 5px;
     padding-bottom: 5px;
-  }
-  .freight-stages-editor .freight-stage-finance { margin-top: 10px; }
-  .freight-stages-editor .freight-stage-finance-grid {
-    gap: 5px 9px;
-    padding: 0 10px 10px;
   }
   .freight-stages-editor .freight-stage-summary {
     background: #262626;
@@ -89,10 +83,6 @@
 
 
 /* Financeiro compacto: sem barra de título e com pedágio ao lado da comissão. */
-.freight-stages-editor .freight-stage-finance-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding-top: 12px;
-}
 .freight-stages-editor .freight-stage-toll-inline {
   display: flex;
   flex-direction: column;
@@ -107,11 +97,6 @@
 }
 .freight-stages-editor .freight-stage-toll-inline > input[type="checkbox"] {
   margin: 0 0 7px 2px;
-}
-@media (max-width: 1050px) {
-  .freight-stages-editor .freight-stage-finance-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 
@@ -173,9 +158,6 @@
 
 
 /* Quatro colunas no financeiro; a quarta é dividida entre comissão e pedágio. */
-.freight-stages-editor .freight-stage-finance-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
 .freight-stages-editor .freight-stage-commission-toll {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -202,11 +184,6 @@
 }
 .freight-stages-editor .freight-stage-commission-toll .freight-stage-toll-inline input[type="checkbox"] {
   margin: 0 0 8px 2px;
-}
-@media (max-width: 1050px) {
-  .freight-stages-editor .freight-stage-finance-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 600px) {
   .freight-stages-editor .freight-stage-commission-toll {
@@ -602,8 +579,7 @@
     max-width: 920px;
   }
   .freight-stages-editor .freight-stage-top,
-  .freight-stages-editor .freight-stage-grid,
-  .freight-stages-editor .freight-stage-finance-grid {
+  .freight-stages-editor .freight-stage-grid {
     min-width: 0;
   }
 }
